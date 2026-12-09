@@ -1,4 +1,4 @@
-# CAPI Console
+# ClusterDeck
 
 Web console for [Cluster API](https://cluster-api.sigs.k8s.io): every management cluster and its workload clusters in one place.
 
@@ -11,15 +11,15 @@ Web console for [Cluster API](https://cluster-api.sigs.k8s.io): every management
 ## Install
 
 ```sh
-helm install capi-console oci://ghcr.io/aothmen/charts/capi-console \
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --namespace capi-dashboard --create-namespace
-helm test capi-console -n capi-dashboard
+helm test clusterdeck -n capi-dashboard
 ```
 
 Open it and sign in:
 
 ```sh
-kubectl -n capi-dashboard port-forward svc/capi-console 8080:80   # then http://localhost:8080
+kubectl -n capi-dashboard port-forward svc/clusterdeck 8080:80   # then http://localhost:8080
 kubectl -n capi-dashboard get secret capi-dashboard-initial-admin -o jsonpath='{.data.password}' | base64 -d
 ```
 
@@ -29,7 +29,7 @@ User `admin`, with that password. Change it after signing in: the Secret is then
 
 | | Values | Management clusters |
 |---|---|---|
-| **Separate hub** (recommended with several management clusters) | defaults | registered from the UI: *Management > Register*, with a token from [`deploy/spoke-rbac.yaml`](https://github.com/AOTHMEN/capi-console/blob/main/deploy/spoke-rbac.yaml) |
+| **Separate hub** (recommended with several management clusters) | defaults | registered from the UI: *Management > Register*, with a token from [`deploy/spoke-rbac.yaml`](https://github.com/AOTHMEN/clusterdeck/blob/main/deploy/spoke-rbac.yaml) |
 | **Inside a Cluster API management cluster** | `manageInCluster.enabled=true` | that cluster is managed at once as `in-cluster`; others can still be registered |
 
 A separate hub keeps working, and alerting, when a management cluster goes down.
@@ -50,7 +50,7 @@ ingress:
 Single sign-on (Entra ID, Keycloak, Okta, Google, Dex…), redirect URI `https://<host>/auth/sso/callback`:
 
 ```sh
-kubectl -n capi-dashboard create secret generic capi-console-sso --from-literal=OIDC_CLIENT_SECRET=<secret>
+kubectl -n capi-dashboard create secret generic clusterdeck-sso --from-literal=OIDC_CLIENT_SECRET=<secret>
 ```
 
 ```yaml
@@ -58,8 +58,8 @@ sso:
   enabled: true
   name: Keycloak
   issuer: https://keycloak.example.com/realms/platform
-  clientID: capi-console
-  existingSecret: capi-console-sso
+  clientID: clusterdeck
+  existingSecret: clusterdeck-sso
 auth:
   adminGroups: [platform-admins]
   viewerGroups: [developers]
@@ -69,7 +69,7 @@ auth:
 
 | Key | Default | Description |
 |---|---|---|
-| `image.repository` | `ghcr.io/aothmen/capi-console` | Image of the console |
+| `image.repository` | `ghcr.io/aothmen/clusterdeck` | Image of the console |
 | `image.tag` | appVersion | Image tag |
 | `auth.mode` | `local` | `local`: built-in accounts (+ optional SSO button). `proxy`: identity from a reverse proxy (oauth2-proxy) |
 | `auth.sessionTTL` | `12h` | Session lifetime |
@@ -90,12 +90,12 @@ auth:
 | `nodeDebug.image` / `nodeDebug.namespace` | `busybox:1.37` / `kube-system` | Pod used by Node debug on workload clusters |
 | `ingress.enabled` | `false` | Expose the console; always over HTTPS |
 | `ingress.host` | `capi.example.com` | Host name |
-| `ingress.tls.secretName` | `capi-console-tls` | TLS Secret (or created by cert-manager) |
+| `ingress.tls.secretName` | `clusterdeck-tls` | TLS Secret (or created by cert-manager) |
 | `service.type` / `service.port` | `ClusterIP` / `80` | Service |
 | `resources` | 20m / 64Mi, limit 256Mi | Resources of the pod |
 | `extraEnv` / `extraEnvFrom` | `[]` | Other environment variables |
 
-All values, with comments: [`values.yaml`](https://github.com/AOTHMEN/capi-console/blob/main/charts/capi-console/values.yaml).
+All values, with comments: [`values.yaml`](https://github.com/AOTHMEN/clusterdeck/blob/main/charts/clusterdeck/values.yaml).
 
 ## Security
 
@@ -103,8 +103,8 @@ All values, with comments: [`values.yaml`](https://github.com/AOTHMEN/capi-conso
 - Image and chart are signed with cosign (keyless, GitHub Actions). To check them:
 
 ```sh
-cosign verify ghcr.io/aothmen/capi-console:<version> \
-  --certificate-identity-regexp '^https://github.com/AOTHMEN/capi-console/' \
+cosign verify ghcr.io/aothmen/clusterdeck:<version> \
+  --certificate-identity-regexp '^https://github.com/AOTHMEN/clusterdeck/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -112,5 +112,5 @@ cosign verify ghcr.io/aothmen/capi-console:<version> \
 
 ## Links
 
-- Source, issues and documentation: <https://github.com/AOTHMEN/capi-console>
+- Source, issues and documentation: <https://github.com/AOTHMEN/clusterdeck>
 - License: Apache-2.0

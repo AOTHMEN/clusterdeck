@@ -1,4 +1,4 @@
-// CAPI Console: an Argo CD-style web UI to manage Kubernetes clusters through Cluster API.
+// ClusterDeck: an Argo CD-style web UI to manage Kubernetes clusters through Cluster API.
 package main
 
 import (
@@ -218,7 +218,7 @@ func main() {
 	if host == "0.0.0.0" {
 		display = "localhost"
 	}
-	log.Printf("CAPI Console%s → http://%s", mode, net.JoinHostPort(display, port))
+	log.Printf("ClusterDeck%s → http://%s", mode, net.JoinHostPort(display, port))
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

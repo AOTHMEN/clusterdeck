@@ -1,7 +1,7 @@
 # ClusterClass "aws-quick-start": Kubernetes clusters on AWS EC2 (Cluster API Provider AWS, CAPA), kubeadm control plane.
 #
 # Apply it on a management cluster where CAPA is installed (clusterctl init --infrastructure aws), in the namespace
-# where the clusters will be created (here: default). The "New cluster" form of CAPI Console then offers it, with
+# where the clusters will be created (here: default). The "New cluster" form of ClusterDeck then offers it, with
 # its variables: region, VPC (new or existing), subnets, instance types, availability zones, AMI, API load balancer.
 #
 # The nodes run with the external AWS cloud controller manager (cloud-provider: external): it is installed in each

@@ -2,8 +2,8 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: {{ include "capi-console.fullname" . }}
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
@@ -12,15 +12,15 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: {{ include "capi-console.fullname" . }}
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: {{ include "capi-console.fullname" . }}
+  name: {{ include "clusterdeck.fullname" . }}
 subjects:
   - kind: ServiceAccount
-    name: {{ include "capi-console.fullname" . }}
+    name: {{ include "clusterdeck.fullname" . }}
     namespace: {{ .Release.Namespace }}
 {{- if .Values.manageInCluster.enabled }}
 ---
@@ -28,8 +28,8 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: {{ include "capi-console.fullname" . }}-manager
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}-manager
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 rules:
   - apiGroups: ["cluster.x-k8s.io", "controlplane.cluster.x-k8s.io", "infrastructure.cluster.x-k8s.io", "bootstrap.cluster.x-k8s.io", "addons.cluster.x-k8s.io", "ipam.cluster.x-k8s.io", "runtime.cluster.x-k8s.io"]
     resources: ["*"]
@@ -65,15 +65,15 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ include "capi-console.fullname" . }}-manager
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}-manager
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ include "capi-console.fullname" . }}-manager
+  name: {{ include "clusterdeck.fullname" . }}-manager
 subjects:
   - kind: ServiceAccount
-    name: {{ include "capi-console.fullname" . }}
+    name: {{ include "clusterdeck.fullname" . }}
     namespace: {{ .Release.Namespace }}
 {{- if .Values.manageInCluster.etcdChecks }}
 ---
@@ -81,9 +81,9 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: {{ include "capi-console.fullname" . }}-etcd
+  name: {{ include "clusterdeck.fullname" . }}-etcd
   namespace: kube-system
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 rules:
   - apiGroups: [""]
     resources: ["pods/exec"]
@@ -92,16 +92,16 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: {{ include "capi-console.fullname" . }}-etcd
+  name: {{ include "clusterdeck.fullname" . }}-etcd
   namespace: kube-system
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: {{ include "capi-console.fullname" . }}-etcd
+  name: {{ include "clusterdeck.fullname" . }}-etcd
 subjects:
   - kind: ServiceAccount
-    name: {{ include "capi-console.fullname" . }}
+    name: {{ include "clusterdeck.fullname" . }}
     namespace: {{ .Release.Namespace }}
 {{- end }}
 {{- end }}

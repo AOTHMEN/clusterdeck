@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offers network plugins (CNI) on a management cluster: the CAPI Console lets users pick one when they create a
+# Offers network plugins (CNI) on a management cluster: ClusterDeck lets users pick one when they create a
 # cluster (or install one later on a cluster that has none). Cluster API standard: one ClusterResourceSet per
 # CNI, labelled capi-dashboard.io/addon=cni, with its manifest in a ConfigMap. A Cluster labelled cni=<name>
 # gets the CNI installed by Cluster API, once (strategy ApplyOnce).

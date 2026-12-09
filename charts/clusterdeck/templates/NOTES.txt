@@ -1,9 +1,9 @@
-CAPI Console is installed in the namespace {{ .Release.Namespace }}.
+ClusterDeck is installed in the namespace {{ .Release.Namespace }}.
 
 {{- if .Values.ingress.enabled }}
 Open it: https://{{ .Values.ingress.host }}
 {{- else }}
-Open it (no Ingress): kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "capi-console.fullname" . }} 8080:{{ .Values.service.port }}
+Open it (no Ingress): kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "clusterdeck.fullname" . }} 8080:{{ .Values.service.port }}
 then http://localhost:8080
 {{- end }}
 {{- if eq .Values.auth.mode "local" }}

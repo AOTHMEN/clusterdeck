@@ -1,8 +1,8 @@
-{{- define "capi-console.name" -}}
+{{- define "clusterdeck.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{- define "capi-console.fullname" -}}
+{{- define "clusterdeck.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -15,18 +15,18 @@
 {{- end }}
 {{- end }}
 
-{{- define "capi-console.labels" -}}
+{{- define "clusterdeck.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
-{{ include "capi-console.selectorLabels" . }}
+{{ include "clusterdeck.selectorLabels" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{- define "capi-console.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "capi-console.name" . }}
+{{- define "clusterdeck.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "clusterdeck.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{- define "capi-console.image" -}}
+{{- define "clusterdeck.image" -}}
 {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
 {{- end }}

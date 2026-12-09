@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/logo.svg" width="96" alt="CAPI Console logo"></p>
+<p align="center"><img src="docs/logo.svg" width="96" alt="ClusterDeck logo"></p>
 
-# CAPI Console
+# ClusterDeck
 
 A web UI inspired by Argo CD for managing Kubernetes clusters with **Cluster API** (CAPI), written in **Go**.
 It works as a **hub**: it watches **several CAPI management clusters** (the "spokes", where `clusterctl init` was run) in real time, shows all their workload clusters in one place and lets you act on them.
@@ -9,7 +9,7 @@ Everything ships in a single binary, including the web UI (`embed`).
 ## Hub and spokes
 
 ```
-                 ┌──────────── hub (CAPI Console) ────────────┐
+                 ┌──────────── hub (ClusterDeck) ─────────────┐
                  │  one connection + watch cache per spoke    │
                  └─────┬──────────────┬──────────────┬────────┘
           SA token     │              │              │
@@ -85,7 +85,7 @@ What `make lab-up` builds, like a company setup:
 
 | Cluster | Content |
 |---|---|
-| `capi-hub` | Traefik (Ingress, ports 80/443 of this machine), cert-manager with a local CA, **Dex** (the lab's OIDC directory), the CAPI Console (with `AUTH=proxy`: behind **oauth2-proxy**) |
+| `capi-hub` | Traefik (Ingress, ports 80/443 of this machine), cert-manager with a local CA, **Dex** (the lab's OIDC directory), ClusterDeck (with `AUTH=proxy`: behind **oauth2-proxy**) |
 | `capi-mgmt-*` | CAPI v1.14.4 (core, kubeadm, CAPD), cert-manager, the `quick-start` ClusterClass, the `capi-dashboard-manager` ServiceAccount of the hub |
 
 - Certificates come from the lab CA (`~/.capi-lab/ca.crt`). To avoid the browser warning, trust it once:
@@ -119,7 +119,7 @@ Or directly: `go build -o bin/capi-dashboard . && ./bin/capi-dashboard`.
 | `NOTIFY_EVENTS` | `health,certificates,schedule` | Events notified: `health`, `certificates`, `schedule`, `capacity`, `audit` |
 | `NOTIFY_INTERVAL` | `30s` | How often the hub checks the health and certificates of the clusters for notifications (a Degraded cluster is reported after two checks) |
 | `ADDON_CATALOG` | — | YAML file of the [add-ons](#add-ons) offered (same format as `CNI_CATALOG`); default: metrics-server, cert-manager, Traefik, Argo CD |
-| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | — | S3 storage of the [etcd snapshots](#etcd-backups) (region `us-east-1`, prefix `capi-console/etcd/` by default) |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | — | S3 storage of the [etcd snapshots](#etcd-backups) (region `us-east-1`, prefix `clusterdeck/etcd/` by default) |
 | `BACKUP_DIR` | — | Or a directory for them (a PersistentVolume mounted in the hub) |
 | `CONSOLE_URL` | — | Public URL of the console, for the links in the notifications |
 | `PROVIDER_REPOS` | — | GitHub repositories of extra [providers](#provider-updates): `InfrastructureProvider/acme=acme/cluster-api-provider-acme,…` |
@@ -185,20 +185,20 @@ To update the permissions of an already registered management cluster, apply [`d
 
 ### With Helm
 
-The chart [`charts/capi-console`](charts/capi-console) is published as an OCI artifact with every release, signed with [cosign](https://github.com/sigstore/cosign) (keyless, GitHub OIDC), like the image:
+The chart [`charts/clusterdeck`](charts/clusterdeck) is published as an OCI artifact with every release, signed with [cosign](https://github.com/sigstore/cosign) (keyless, GitHub OIDC), like the image:
 
 ```sh
-helm install capi-console oci://ghcr.io/aothmen/charts/capi-console \
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --version 0.1.0 --namespace capi-dashboard --create-namespace
-helm test capi-console -n capi-dashboard
+helm test clusterdeck -n capi-dashboard
 
 # Optional: verify the signatures
-cosign verify ghcr.io/aothmen/charts/capi-console:0.1.0 \
-  --certificate-identity-regexp '^https://github.com/AOTHMEN/capi-console/' \
+cosign verify ghcr.io/aothmen/charts/clusterdeck:0.1.0 \
+  --certificate-identity-regexp '^https://github.com/AOTHMEN/clusterdeck/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Main values (see [`values.yaml`](charts/capi-console/values.yaml)): `auth.mode` (`local` or `proxy`), `sso.*` (client secret from `sso.existingSecret`), `ingress.*`, `manageInCluster.enabled` (manage the CAPI of the hub's own cluster), `readOnly`, `backup.persistence.*`.
+Main values (see [`values.yaml`](charts/clusterdeck/values.yaml)): `auth.mode` (`local` or `proxy`), `sso.*` (client secret from `sso.existingSecret`), `ingress.*`, `manageInCluster.enabled` (manage the CAPI of the hub's own cluster), `readOnly`, `backup.persistence.*`.
 
 **Validation**: every push runs `go test`, `helm lint --strict`, [kubeconform](https://github.com/yannh/kubeconform) on the rendered manifests, then installs the chart in a kind cluster and runs `helm test` and an upgrade. A tag `vX.Y.Z` builds the multi-arch image (SBOM, provenance), scans it with Trivy, signs it, and publishes the chart.
 
@@ -430,8 +430,8 @@ web/                    UI (HTML/CSS/JS, no build step)
 deploy/hub.yaml         Hub deployment with built-in accounts (AUTH_MODE=local) and optional SSO button, Ingress (HTTPS)
 deploy/hub-sso.yaml     Hub deployment with single sign-on: oauth2-proxy sidecar, roles, Ingress (HTTPS)
 deploy/spoke-rbac.yaml  ServiceAccount + ClusterRole + token to apply on each management cluster
-deploy/dex-theme/       Lab sign-in page (Dex templates in the CAPI Console look), mounted by hack/hub-up.sh
-deploy/oauth2-proxy-templates/  oauth2-proxy sign-in and error pages in the CAPI Console look (ConfigMap created by make deploy)
+deploy/dex-theme/       Lab sign-in page (Dex templates in the ClusterDeck look), mounted by hack/hub-up.sh
+deploy/oauth2-proxy-templates/  oauth2-proxy sign-in and error pages in the ClusterDeck look (ConfigMap created by make deploy)
 ```
 
 API:

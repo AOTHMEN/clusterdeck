@@ -146,7 +146,7 @@ func (n *Notifier) Notify(e Event) {
 
 // Test sends a test event to every sink, whatever the categories.
 func (n *Notifier) Test(user string) {
-	n.enqueue(Event{Kind: "test", Category: "test", Severity: Info, Title: "Test notification from the CAPI Console",
+	n.enqueue(Event{Kind: "test", Category: "test", Severity: Info, Title: "Test notification from ClusterDeck",
 		Text: "Sent by " + user + ". If you read this, the notifications reach this channel."})
 }
 
@@ -249,7 +249,7 @@ func post(ctx context.Context, c *http.Client, url string, body any) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "capi-console")
+	req.Header.Set("User-Agent", "clusterdeck")
 	resp, err := c.Do(req)
 	if err != nil {
 		// The error of the HTTP client contains the URL, a secret: keep the host only.
@@ -282,7 +282,7 @@ func (s *Slack) Send(ctx context.Context, c *http.Client, e Event) error {
 		text += "\n" + e.Text
 	}
 	if e.Link != "" {
-		text += fmt.Sprintf("\n<%s|Open in the CAPI Console>", e.Link)
+		text += fmt.Sprintf("\n<%s|Open in ClusterDeck>", e.Link)
 	}
 	return post(ctx, c, s.URL, map[string]any{"text": text})
 }
@@ -301,7 +301,7 @@ func (t *Teams) Send(ctx context.Context, c *http.Client, e Event) error {
 	}
 	card := map[string]any{"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4", "body": body}
 	if e.Link != "" {
-		card["actions"] = []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in the CAPI Console", "url": e.Link}}
+		card["actions"] = []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in ClusterDeck", "url": e.Link}}
 	}
 	return post(ctx, c, t.URL, map[string]any{"type": "message",
 		"attachments": []any{map[string]any{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}})

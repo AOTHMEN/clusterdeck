@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the local lab from scratch (idempotent):
-#   - kind cluster "capi-hub": the CAPI Console (hub) behind oauth2-proxy + Dex, at https://capi.localhost (hack/hub-up.sh)
+#   - kind cluster "capi-hub": ClusterDeck (hub) behind oauth2-proxy + Dex, at https://capi.localhost (hack/hub-up.sh)
 #   - one or more CAPI management clusters (hack/mgmt-add.sh), registered in the hub
 # Requirements: docker, kind, kubectl, clusterctl, python3.
 # Default: capi-mgmt-dev, capi-mgmt-recette, capi-mgmt-prd.  MGMTS="capi-mgmt-dev" make lab-up creates only one.

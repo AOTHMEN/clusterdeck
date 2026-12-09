@@ -1,4 +1,4 @@
-// Package accounts implements the built-in ("local") authentication of the CAPI Console: user accounts with
+// Package accounts implements the built-in ("local") authentication of ClusterDeck: user accounts with
 // bcrypt password hashes, signed session cookies and an initial admin account, like Argo CD's local users.
 // It needs no identity provider: use it to start, and switch to AUTH_MODE=proxy (oauth2-proxy + your SSO)
 // when a directory is available.

@@ -140,7 +140,7 @@ func (s *Server) localRoutes() {
 			}
 			id := identityOf(r)
 			if id.SSO {
-				return nil, core.BadRequest("Your password is managed by your company directory, not by the CAPI Console")
+				return nil, core.BadRequest("Your password is managed by your company directory, not by ClusterDeck")
 			}
 			token, err := local.ChangePassword(r.Context(), id.User, b.Current, b.New)
 			if err != nil {

@@ -1,9 +1,9 @@
 # Publishes a version when a tag vX.Y.Z (or vX.Y.Z-beta, a pre-release) is pushed: the image (amd64 + arm64) and the Helm chart in GitHub Container
 # Registry, both signed with cosign (keyless: the identity of this workflow), the image scanned by Trivy.
 #
-#   helm install capi-console oci://ghcr.io/<owner>/charts/capi-console --version X.Y.Z -n capi-console --create-namespace
-#   cosign verify ghcr.io/<owner>/capi-console:X.Y.Z \
-#     --certificate-identity-regexp 'https://github.com/<owner>/capi-console/' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+#   helm install clusterdeck oci://ghcr.io/<owner>/charts/clusterdeck --version X.Y.Z -n clusterdeck --create-namespace
+#   cosign verify ghcr.io/<owner>/clusterdeck:X.Y.Z \
+#     --certificate-identity-regexp 'https://github.com/<owner>/clusterdeck/' --certificate-oidc-issuer https://token.actions.githubusercontent.com
 name: release
 on:
   push:
@@ -39,41 +39,41 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ env.OWNER }}/capi-console:${{ env.VERSION }}
+          tags: ghcr.io/${{ env.OWNER }}/clusterdeck:${{ env.VERSION }}
           sbom: true
           provenance: mode=max
       - name: Scan the image (fails on critical vulnerabilities)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ghcr.io/${{ env.OWNER }}/capi-console:${{ env.VERSION }}
+          image-ref: ghcr.io/${{ env.OWNER }}/clusterdeck:${{ env.VERSION }}
           severity: CRITICAL
           exit-code: "1"
           ignore-unfixed: true
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image
-        run: cosign sign --yes ghcr.io/${OWNER}/capi-console@${{ steps.image.outputs.digest }}
+        run: cosign sign --yes ghcr.io/${OWNER}/clusterdeck@${{ steps.image.outputs.digest }}
       - uses: azure/setup-helm@v4
       - name: Chart
         run: |
-          sed -i "s/^version: .*/version: ${VERSION}/; s/^appVersion: .*/appVersion: \"${VERSION}\"/; s#capi-console:[0-9][^ ]*#capi-console:${VERSION}#" charts/capi-console/Chart.yaml
+          sed -i "s/^version: .*/version: ${VERSION}/; s/^appVersion: .*/appVersion: \"${VERSION}\"/; s#clusterdeck:[0-9][^ ]*#clusterdeck:${VERSION}#" charts/clusterdeck/Chart.yaml
           # A tag like v0.2.0-beta is a pre-release: flag it for Artifact Hub
-          case "$VERSION" in *-*) sed -i 's/^annotations:$/annotations:\n  artifacthub.io\/prerelease: "true"/' charts/capi-console/Chart.yaml ;; esac
-          helm lint --strict charts/capi-console
-          helm package charts/capi-console
+          case "$VERSION" in *-*) sed -i 's/^annotations:$/annotations:\n  artifacthub.io\/prerelease: "true"/' charts/clusterdeck/Chart.yaml ;; esac
+          helm lint --strict charts/clusterdeck
+          helm package charts/clusterdeck
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
-          helm push capi-console-${VERSION}.tgz oci://ghcr.io/${OWNER}/charts 2>&1 | tee push.log
+          helm push clusterdeck-${VERSION}.tgz oci://ghcr.io/${OWNER}/charts 2>&1 | tee push.log
           DIGEST=$(grep -o 'sha256:[a-f0-9]*' push.log | head -1)
-          cosign sign --yes ghcr.io/${OWNER}/charts/capi-console@${DIGEST}
+          cosign sign --yes ghcr.io/${OWNER}/charts/clusterdeck@${DIGEST}
       - name: Artifact Hub metadata (verified publisher)
         run: |
           curl -sSL https://github.com/oras-project/oras/releases/download/v1.2.3/oras_1.2.3_linux_amd64.tar.gz | tar xz oras
           echo "${{ secrets.GITHUB_TOKEN }}" | ./oras login ghcr.io -u ${{ github.actor }} --password-stdin
-          ./oras push ghcr.io/${OWNER}/charts/capi-console:artifacthub.io \
+          ./oras push ghcr.io/${OWNER}/charts/clusterdeck:artifacthub.io \
             --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
             artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
       - name: GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: capi-console-${{ env.VERSION }}.tgz
+          files: clusterdeck-${{ env.VERSION }}.tgz
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

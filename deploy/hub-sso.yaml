@@ -1,4 +1,4 @@
-# CAPI Console hub, with single sign-on (oauth2-proxy + your OIDC directory) and HTTPS exposure (Ingress).
+# ClusterDeck hub, with single sign-on (oauth2-proxy + your OIDC directory) and HTTPS exposure (Ingress).
 #
 # No directory yet? Start with deploy/hub.yaml (built-in accounts, nothing else to install) and switch to this
 # file later: both deploy the same Deployment, and the registered management clusters are kept.
@@ -121,7 +121,7 @@ data:
   OAUTH2_PROXY_COOKIE_SAMESITE: "lax"
   OAUTH2_PROXY_COOKIE_EXPIRE: "12h"
   OAUTH2_PROXY_SILENCE_PING_LOGGING: "true"
-  # Sign-in and error pages in the CAPI Console look (deploy/oauth2-proxy-templates, ConfigMap created by "make deploy").
+  # Sign-in and error pages in the ClusterDeck look (deploy/oauth2-proxy-templates, ConfigMap created by "make deploy").
   OAUTH2_PROXY_CUSTOM_TEMPLATES_DIR: "/templates"
 ---
 apiVersion: apps/v1

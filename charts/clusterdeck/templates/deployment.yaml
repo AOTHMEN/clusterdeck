@@ -4,15 +4,15 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "capi-console.fullname" . }}
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
 spec:
   # Accounts and sessions are cached in memory: a single replica.
   replicas: 1
   strategy:
     type: Recreate
   selector:
-    matchLabels: {{- include "capi-console.selectorLabels" . | nindent 6 }}
+    matchLabels: {{- include "clusterdeck.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -21,19 +21,19 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "capi-console.selectorLabels" . | nindent 8 }}
+        {{- include "clusterdeck.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
-      serviceAccountName: {{ include "capi-console.fullname" . }}
+      serviceAccountName: {{ include "clusterdeck.fullname" . }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
       securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: capi-console
-          image: {{ include "capi-console.image" . | quote }}
+        - name: clusterdeck
+          image: {{ include "clusterdeck.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: HOST
@@ -58,7 +58,7 @@ spec:
             {{- end }}
           envFrom:
             - configMapRef:
-                name: {{ include "capi-console.fullname" . }}
+                name: {{ include "clusterdeck.fullname" . }}
             {{- with .Values.notify.existingSecret }}
             - secretRef:
                 name: {{ . }}
@@ -100,7 +100,7 @@ spec:
         {{- if .Values.backup.persistence.enabled }}
         - name: backups
           persistentVolumeClaim:
-            claimName: {{ .Values.backup.persistence.existingClaim | default (printf "%s-backups" (include "capi-console.fullname" .)) }}
+            claimName: {{ .Values.backup.persistence.existingClaim | default (printf "%s-backups" (include "clusterdeck.fullname" .)) }}
         {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}

@@ -1,4 +1,4 @@
-# CAPI Console hub, with built-in accounts (AUTH_MODE=local) and HTTPS exposure (Ingress).
+# ClusterDeck hub, with built-in accounts (AUTH_MODE=local) and HTTPS exposure (Ingress).
 # Nothing else to install: no identity provider, no oauth2-proxy.
 #
 #   browser ──HTTPS──▶ Ingress ──▶ Service :80 ──▶ pod [ dashboard :8080 (sign-in page + session cookie) ]

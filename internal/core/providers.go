@@ -147,7 +147,7 @@ func (r *Releases) fetch(ctx context.Context, repo string) ([]string, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "capi-console")
+	req.Header.Set("User-Agent", "clusterdeck")
 	if t := os.Getenv("GITHUB_TOKEN"); t != "" {
 		req.Header.Set("Authorization", "Bearer "+t)
 	}

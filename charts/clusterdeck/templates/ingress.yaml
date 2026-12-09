@@ -2,8 +2,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "capi-console.fullname" . }}
-  labels: {{- include "capi-console.labels" . | nindent 4 }}
+  name: {{ include "clusterdeck.fullname" . }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations: {{- toYaml . | nindent 4 }}
   {{- end }}
@@ -24,7 +24,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "capi-console.fullname" . }}
+                name: {{ include "clusterdeck.fullname" . }}
                 port:
                   name: http
 {{- end }}

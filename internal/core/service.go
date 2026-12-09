@@ -558,7 +558,7 @@ func (s *Service) Apply(ctx context.Context, text string, dryRun bool) (*Result,
 			continue
 		}
 		nsObj := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Namespace",
-			"metadata": map[string]any{"name": ns, "labels": map[string]any{"app.kubernetes.io/created-by": "capi-console"}}}}
+			"metadata": map[string]any{"name": ns, "labels": map[string]any{"app.kubernetes.io/created-by": "clusterdeck"}}}}
 		// Create, not Apply: a server-side apply needs "patch", which would also allow changing existing namespaces.
 		if err := s.C.Create(ctx, nsObj); err != nil && !apierrors.IsAlreadyExists(err) {
 			if apierrors.IsForbidden(err) {

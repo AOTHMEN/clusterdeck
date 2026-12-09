@@ -231,7 +231,7 @@ func (a Auth) external(user, email string, groups []string, sso bool) (*Identity
 	}
 	id.finish()
 	if !id.CanAnywhere(RoleViewer) {
-		return nil, &core.HTTPError{Code: http.StatusForbidden, Msg: "User " + id.User + " has no role in the CAPI Console (ask an administrator)"}
+		return nil, &core.HTTPError{Code: http.StatusForbidden, Msg: "User " + id.User + " has no role in ClusterDeck (ask an administrator)"}
 	}
 	return id, nil
 }

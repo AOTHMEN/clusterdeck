@@ -215,7 +215,7 @@ func (s *Server) ssoCallbackHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.record(r, nil, audit.Entry{User: claims.User, Source: "sso", Action: "Sign-in", Result: audit.Denied,
 			Message: fmt.Sprintf("no role (groups %v)", claims.Groups)})
-		loginError(w, r, "Your account "+claims.User+" has no role in the CAPI Console: ask an administrator to give you one.")
+		loginError(w, r, "Your account "+claims.User+" has no role in ClusterDeck: ask an administrator to give you one.")
 		return
 	}
 	token, err := a.Local.Seal(sealSSOSession, claims, a.Local.TTL())

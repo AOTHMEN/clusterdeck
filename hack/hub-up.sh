@@ -3,7 +3,7 @@
 #   - kind cluster "capi-hub" with ports 80/443 of this machine mapped to the ingress controller
 #   - cert-manager + a local CA (ClusterIssuer "capi-lab-ca")
 #   - Traefik (Ingress controller)
-#   - the CAPI Console at https://capi.localhost, with:
+#   - ClusterDeck at https://capi.localhost, with:
 #       AUTH=local (default): built-in accounts, user "admin" with a generated password, plus
 #                             "Sign in with Dex" (the console's own single sign-on)
 #       AUTH=proxy          : oauth2-proxy in front of the console, signing in with Dex only
@@ -131,7 +131,7 @@ volumeMounts:
   - { name: theme, mountPath: /srv/dex/web/templates/login.html, subPath: login.html }
 config:
   issuer: https://dex.localhost/dex
-  frontend: { issuer: CAPI Console, dir: /srv/dex/web }
+  frontend: { issuer: ClusterDeck, dir: /srv/dex/web }
   storage: { type: kubernetes, config: { inCluster: true } }
   oauth2: { skipApprovalScreen: true }
   enablePasswordDB: true
@@ -162,7 +162,7 @@ config:
           nameAttr: cn
   staticClients:
     - id: capi-dashboard
-      name: CAPI Console
+      name: ClusterDeck
       secret: "$CLIENT_SECRET"
       # oauth2-proxy (AUTH=proxy), and the console's own single sign-on (AUTH=local).
       redirectURIs: ["https://capi.localhost/oauth2/callback", "https://capi.localhost/auth/sso/callback"]
@@ -207,7 +207,7 @@ $K -n capi-dashboard create secret generic capi-dashboard-sso \
   --dry-run=client -o yaml | $K apply -f - >/dev/null
 fi
 
-step "CAPI Console ($AUTH authentication + Ingress)"
+step "ClusterDeck ($AUTH authentication + Ingress)"
 make deploy KIND_CLUSTER="$HUB" AUTH="$AUTH"
 $K -n capi-dashboard wait --for=condition=Ready certificate/capi-dashboard-tls --timeout=60s 2>/dev/null || true
 

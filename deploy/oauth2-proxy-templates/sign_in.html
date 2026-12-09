@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>Sign in · CAPI Console</title>
+  <title>Sign in · ClusterDeck</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2733'/%3E%3Cg fill='none' stroke='%235fd3e6' stroke-width='2'%3E%3Cpolygon points='16,4 26,10 26,22 16,28 6,22 6,10'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%235fd3e6'/%3E%3C/g%3E%3C/svg%3E">
@@ -50,7 +50,7 @@
   <aside class="cl-side">
     <div class="cl-brand">
       <svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true"><g fill="none" stroke="#5fd3e6" stroke-width="2"><polygon points="16,3 28,10 28,22 16,29 4,22 4,10"/><circle cx="16" cy="16" r="4" fill="#5fd3e6"/><path d="M16 12V3M16 20v9M12.5 14 4 10M19.5 18 28 22M12.5 18 4 22M19.5 14 28 10"/></g></svg>
-      <div>CAPI Console<small>Cluster API hub</small></div>
+      <div>ClusterDeck<small>Cluster API hub</small></div>
     </div>
     <div class="cl-pitch">
       <h1>Every management cluster, one console.</h1>
@@ -66,7 +66,7 @@
   <main class="cl-main">
     <div class="cl-panel">
       <h2>Welcome</h2>
-      <p class="cl-sub">Sign in with your organization account to open the CAPI Console.</p>
+      <p class="cl-sub">Sign in with your organization account to open ClusterDeck.</p>
       {{ if .SignInMessage }}<div class="cl-msg">{{ .SignInMessage }}</div>{{ end }}
       <form method="GET" action="{{ .ProxyPrefix }}/start" id="sso">
         <input type="hidden" name="rd" value="{{ .Redirect }}">

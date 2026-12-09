@@ -1,8 +1,8 @@
-# CAPI Console hub. Install it on a cluster SEPARATE from your management clusters, so that it keeps working (and
+# ClusterDeck hub. Install it on a cluster SEPARATE from your management clusters, so that it keeps working (and
 # alerting) when one goes down; management clusters are then registered from the UI, like Argo CD clusters.
 
 image:
-  repository: ghcr.io/aothmen/capi-console
+  repository: ghcr.io/aothmen/clusterdeck
   # Defaults to the appVersion of the chart.
   tag: ""
   pullPolicy: IfNotPresent
@@ -91,7 +91,7 @@ ingress:
   host: capi.example.com
   tls:
     enabled: true
-    secretName: capi-console-tls
+    secretName: clusterdeck-tls
 
 resources:
   requests:

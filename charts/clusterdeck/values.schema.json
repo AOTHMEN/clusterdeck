@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "title": "CAPI Console values",
+  "title": "ClusterDeck values",
   "type": "object",
   "properties": {
     "image": {

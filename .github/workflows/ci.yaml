@@ -25,12 +25,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
       - name: Lint
-        run: helm lint --strict charts/capi-console
+        run: helm lint --strict charts/clusterdeck
       - name: Kubernetes schemas (default values and every option)
         run: |
           go install github.com/yannh/kubeconform/cmd/kubeconform@latest
-          helm template t charts/capi-console | ~/go/bin/kubeconform -strict -summary -
-          helm template t charts/capi-console --set manageInCluster.enabled=true --set ingress.enabled=true \
+          helm template t charts/clusterdeck | ~/go/bin/kubeconform -strict -summary -
+          helm template t charts/clusterdeck --set manageInCluster.enabled=true --set ingress.enabled=true \
             --set backup.persistence.enabled=true --set sso.enabled=true --set sso.issuer=https://idp.example.com \
             --set sso.clientID=console --set sso.existingSecret=sso | ~/go/bin/kubeconform -strict -summary -
 
@@ -45,16 +45,16 @@ jobs:
           cluster_name: chart-test
       - name: Build the image and load it in kind
         run: |
-          VERSION=$(grep '^appVersion:' charts/capi-console/Chart.yaml | tr -d '"' | awk '{print $2}')
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/capi-console
+          VERSION=$(grep '^appVersion:' charts/clusterdeck/Chart.yaml | tr -d '"' | awk '{print $2}')
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clusterdeck
           docker build -t $IMAGE:$VERSION .
           kind load docker-image $IMAGE:$VERSION --name chart-test
           echo "IMAGE=$IMAGE" >> $GITHUB_ENV
       - name: Install, upgrade and test the chart
         run: |
-          helm install capi-console charts/capi-console -n capi-console --create-namespace --set image.repository=$IMAGE --wait --timeout 3m
-          helm test capi-console -n capi-console
-          helm upgrade capi-console charts/capi-console -n capi-console --set image.repository=$IMAGE --set manageInCluster.enabled=true --wait --timeout 3m
-          helm test capi-console -n capi-console
+          helm install clusterdeck charts/clusterdeck -n clusterdeck --create-namespace --set image.repository=$IMAGE --wait --timeout 3m
+          helm test clusterdeck -n clusterdeck
+          helm upgrade clusterdeck charts/clusterdeck -n clusterdeck --set image.repository=$IMAGE --set manageInCluster.enabled=true --wait --timeout 3m
+          helm test clusterdeck -n clusterdeck
       - if: failure()
-        run: kubectl -n capi-console describe pods; kubectl -n capi-console logs deploy/capi-console --tail=100
+        run: kubectl -n clusterdeck describe pods; kubectl -n clusterdeck logs deploy/clusterdeck --tail=100
