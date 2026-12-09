@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "CAPI Console values",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string", "minLength": 1, "description": "Image of the console." },
+        "tag": { "type": "string", "description": "Defaults to the appVersion of the chart." },
+        "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["local", "proxy"],
+          "description": "local: built-in accounts (+ optional SSO button). proxy: identity from a reverse proxy such as oauth2-proxy."
+        },
+        "sessionTTL": { "type": "string", "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$", "description": "Go duration, at least 1m (e.g. 12h)." },
+        "adminUsers": { "type": "array", "items": { "type": "string" } },
+        "adminGroups": { "type": "array", "items": { "type": "string" } },
+        "viewerUsers": { "type": "array", "items": { "type": "string" } },
+        "viewerGroups": { "type": "array", "items": { "type": "string" } },
+        "envRoles": { "type": "string", "description": "One per line: \"group:<g> <env|*> <viewer|operator|admin>\" or \"user:<u> ...\"." },
+        "logoutURL": { "type": "string" }
+      }
+    },
+    "sso": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "name": { "type": "string", "description": "Label of the \"Sign in with ...\" button." },
+        "issuer": { "type": "string", "description": "OpenID Connect issuer URL." },
+        "clientID": { "type": "string" },
+        "existingSecret": { "type": "string", "description": "Secret holding the key OIDC_CLIENT_SECRET." },
+        "scopes": { "type": "string" },
+        "groupsClaim": { "type": "string" },
+        "userClaim": { "type": "string" },
+        "autoRedirect": { "type": "boolean" }
+      }
+    },
+    "notify": {
+      "type": "object",
+      "properties": { "existingSecret": { "type": "string", "description": "Secret with the NOTIFY_* variables." } }
+    },
+    "backup": {
+      "type": "object",
+      "properties": {
+        "existingSecret": { "type": "string", "description": "Secret with the BACKUP_* variables (S3)." },
+        "persistence": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "existingClaim": { "type": "string" },
+            "size": { "type": "string" },
+            "storageClass": { "type": "string" }
+          }
+        }
+      }
+    },
+    "readOnly": { "type": "boolean", "description": "Everybody read-only, whatever their role." },
+    "tokenRotation": { "type": "boolean", "description": "Replace the long-lived tokens of registered management clusters by short-lived ones." },
+    "auditRetentionDays": { "type": "integer", "minimum": 0, "description": "Days of audit journal kept (0: everything)." },
+    "manageInCluster": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Manage the cluster the console runs in as \"in-cluster\"." },
+        "etcdChecks": { "type": "boolean" }
+      }
+    },
+    "nodeDebug": {
+      "type": "object",
+      "properties": {
+        "image": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 }
+      }
+    },
+    "extraEnv": { "type": "array" },
+    "extraEnvFrom": { "type": "array" },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "annotations": { "type": "object" },
+        "host": { "type": "string" },
+        "tls": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "secretName": { "type": "string" }
+          }
+        }
+      }
+    },
+    "resources": { "type": "object" },
+    "tmpSizeLimit": { "type": "string" },
+    "podAnnotations": { "type": "object" },
+    "podLabels": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" },
+    "podSecurityContext": { "type": "object" },
+    "securityContext": { "type": "object" }
+  }
+}

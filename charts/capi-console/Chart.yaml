@@ -16,6 +16,11 @@ maintainers:
 annotations:
   artifacthub.io/category: monitoring-logging
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/AOTHMEN/capi-console#readme
+    - name: Issues
+      url: https://github.com/AOTHMEN/capi-console/issues
   artifacthub.io/images: |
     - name: capi-console
       image: ghcr.io/aothmen/capi-console:0.1.0
