@@ -15,3 +15,12 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+  # kubectl rebuilt for the image: patch releases of the 1.35 line, and every golang.org/x fix.
+  - package-ecosystem: gomod
+    directory: /build/kubectl
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "k8s.io/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      kubectl: { patterns: ["*"] }
