@@ -16,6 +16,21 @@ maintainers:
 annotations:
   artifacthub.io/category: monitoring-logging
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/screenshots: |
+    - title: "Clusters of every management cluster, with their health"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/clusters.png
+    - title: "Troubleshoot: the problem, why it happens, how to fix it, the commands"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/troubleshoot.png
+    - title: "kubectl shell in the browser, with hints on the errors it shows"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/shell.png
+    - title: "Resource tree of the Cluster API objects"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/cluster-tree.png
+    - title: "Create a cluster from a ClusterClass, with its network plugin"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/create.png
+    - title: "Cluster nodes, with Node debug (crictl, journalctl)"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/nodes.png
+    - title: "Management clusters registered in the hub"
+      url: https://raw.githubusercontent.com/AOTHMEN/clusterdeck/main/docs/screenshots/managements.png
   artifacthub.io/links: |
     - name: Documentation
       url: https://github.com/AOTHMEN/clusterdeck#readme

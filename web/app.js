@@ -1584,7 +1584,7 @@ async function openCreate(mgmt) {
         <div class="field full" id="fVersionWarnBox"><div class="alert" id="fVersionWarn" hidden></div>${overrideHtml('fVersionOverride')}</div>
         <div class="field"><label>Control plane replicas</label><select id="fCp"><option>1</option><option selected>3</option><option>5</option></select></div>
         <div class="field"><label>Pod / service CIDRs</label><div style="display:flex;gap:6px"><input id="fPods" value="192.168.0.0/16"><input id="fSvc" value="10.128.0.0/12"></div></div>
-        <div class="field"><label>Network plugin (CNI)</label><div style="display:flex;gap:6px"><select id="fCni" style="flex:1"></select><select id="fCniVer" hidden title="Version (published in the chart's Helm repository)"></select></div><div class="hint" id="fCniHint"></div></div>
+        <div class="field"><label>Network plugin (CNI)</label><div style="display:flex;gap:6px"><select id="fCni" style="flex:1 1 0;min-width:0"></select><select id="fCniVer" hidden style="flex:0 0 130px;width:130px" title="Version (published in the chart's Helm repository)"></select></div><div class="hint" id="fCniHint"></div></div>
         <div class="field full"><label>Workers (MachineDeployments)</label><div id="fWorkers"></div><button class="btn sm" id="addWorker" type="button">＋ Add a pool</button></div>
         <div class="field full" id="fVars"></div>
       </div>

@@ -2,9 +2,23 @@
 
 # ClusterDeck
 
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/clusterdeck)](https://artifacthub.io/packages/helm/clusterdeck/clusterdeck)
+[![CI](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml/badge.svg)](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?include_prereleases&sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AOTHMEN/clusterdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AOTHMEN/clusterdeck)
+[![License](https://img.shields.io/github/license/AOTHMEN/clusterdeck)](LICENSE)
+
 A web UI inspired by Argo CD for managing Kubernetes clusters with **Cluster API** (CAPI), written in **Go**.
 It works as a **hub**: it watches **several CAPI management clusters** (the "spokes", where `clusterctl init` was run) in real time, shows all their workload clusters in one place and lets you act on them.
 Everything ships in a single binary, including the web UI (`embed`).
+
+| Troubleshoot: the problem, why, how to fix it | kubectl shell, with hints on the errors |
+|---|---|
+| [![Troubleshoot](docs/screenshots/troubleshoot.png)](docs/screenshots/troubleshoot.png) | [![kubectl shell](docs/screenshots/shell.png)](docs/screenshots/shell.png) |
+| **Clusters of every management cluster** | **Create a cluster from a ClusterClass** |
+| [![Clusters](docs/screenshots/clusters.png)](docs/screenshots/clusters.png) | [![Create a cluster](docs/screenshots/create.png)](docs/screenshots/create.png) |
+
+More: [resource tree](docs/screenshots/cluster-tree.png), [nodes and Node debug](docs/screenshots/nodes.png), [management clusters](docs/screenshots/managements.png). All screenshots come from the demo mode (`make demo`): no real cluster.
 
 ## Hub and spokes
 

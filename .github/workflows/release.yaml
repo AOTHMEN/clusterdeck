@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # every tag and commit: the changelog lists the commits since the previous tag
       - name: Version
         run: |
           echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
@@ -58,6 +60,17 @@ jobs:
           sed -i "s/^version: .*/version: ${VERSION}/; s/^appVersion: .*/appVersion: \"${VERSION}\"/; s#clusterdeck:[0-9][^ ]*#clusterdeck:${VERSION}#" charts/clusterdeck/Chart.yaml
           # A tag like v0.2.0-beta is a pre-release: flag it for Artifact Hub
           case "$VERSION" in *-*) sed -i 's/^annotations:$/annotations:\n  artifacthub.io\/prerelease: "true"/' charts/clusterdeck/Chart.yaml ;; esac
+          # Changelog shown by Artifact Hub (tab "Changes"): the commit subjects since the previous tag
+          PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          git log --no-merges --format=%s ${PREV:+$PREV..}${GITHUB_REF_NAME} > changes.txt
+          python3 - charts/clusterdeck/Chart.yaml changes.txt <<'PY'
+          import json, sys
+          chart, changes = sys.argv[1], [l.strip() for l in open(sys.argv[2]) if l.strip()]
+          if changes:
+              block = "  artifacthub.io/changes: |\n" + "".join(f"    - {json.dumps(c)}\n" for c in changes)
+              s = open(chart).read().replace("annotations:\n", "annotations:\n" + block, 1)
+              open(chart, "w").write(s)
+          PY
           helm lint --strict charts/clusterdeck
           helm package charts/clusterdeck
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
