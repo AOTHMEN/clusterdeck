@@ -1,6 +1,6 @@
 # Artifact Hub (artifacthub.io) metadata of the chart repository oci://ghcr.io/aothmen/charts/clusterdeck.
 # After adding the repository in Artifact Hub (Control Panel > Add repository > Helm charts, OCI URL above), copy
 # its repository ID here: the workflow artifacthub.yaml publishes this file and Artifact Hub shows "Verified publisher".
-repositoryID: ""
+repositoryID: f72e3e0b-61ed-4ede-b9b2-8f5a3e38d604
 owners:
   - name: AOTHMEN
