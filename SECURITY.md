@@ -14,7 +14,7 @@ within 7 days; once fixed, the vulnerability is published as a GitHub security a
 
 ## What ClusterDeck does to stay secure
 
-- Image and Helm chart signed with cosign (keyless, GitHub Actions), with an SBOM and build provenance.
+- Image and Helm chart signed with cosign (keyless, GitHub Actions), with an SBOM and SLSA level 3 build provenance ([slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator)).
 - Every release scanned by Trivy, and blocked on critical vulnerabilities.
 - Dependencies pinned and updated by Dependabot; code analysed by CodeQL; practices rated by OpenSSF Scorecard.
 - The console runs as non-root on a read-only file system, every capability dropped. Admin actions are audited.

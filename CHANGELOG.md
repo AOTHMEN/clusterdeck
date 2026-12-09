@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to ClusterDeck. Versions follow [Semantic Versioning](https://semver.org/);
+each version is a Git tag and a [GitHub release](https://github.com/AOTHMEN/clusterdeck/releases).
+
+## Unreleased
+
+- OpenSSF Best Practices, test coverage (Codecov) and SLSA level 3 provenance of the image and release files.
+- CONTRIBUTING.md.
+
+## v0.1.0-beta.5 (2026-12-09)
+
+- Security: kubectl rebuilt from the upstream source with Go 1.27.5 and patched `golang.org/x/net`,
+  `golang.org/x/text` and `go.opentelemetry.io/otel` (fixes the vulnerabilities reported by image scanners).
+- `golang.org/x/net` updated in the console.
+- Faster multi-arch builds (cross-compilation instead of emulation).
+
+## v0.1.0-beta.4 (2026-12-09)
+
+- Security: dependencies pinned, least-privilege workflow tokens, Dependabot, CodeQL, SECURITY.md, signed release assets.
+- Screenshots, README badges, OpenSSF Scorecard, changelog on Artifact Hub.
+
+## v0.1.0-beta.3 (2026-12-09)
+
+- Product renamed to ClusterDeck (repository, image, chart, UI).
+
+## v0.1.0-beta.2 (2026-12-09)
+
+- Helm chart: README, values schema, Artifact Hub links and metadata.
+
+## v0.1.0-beta (2026-12-09)
+
+- First public pre-release: multi-cluster Cluster API hub, ClusterClass-based creation, troubleshooting,
+  kubectl shell, audit journal, scheduled operations, etcd backups, Helm chart.
+- kubectl v1.35.12 in the image (fixes CVE-2025-68121).

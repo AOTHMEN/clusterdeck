@@ -6,6 +6,9 @@
 [![CI](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml/badge.svg)](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?include_prereleases&sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AOTHMEN/clusterdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AOTHMEN/clusterdeck)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17930/badge)](https://www.bestpractices.dev/projects/17930)
+[![Coverage](https://codecov.io/gh/AOTHMEN/clusterdeck/graph/badge.svg)](https://codecov.io/gh/AOTHMEN/clusterdeck)
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
 [![License](https://img.shields.io/github/license/AOTHMEN/clusterdeck)](LICENSE)
 
 A web UI inspired by Argo CD for managing Kubernetes clusters with **Cluster API** (CAPI), written in **Go**.
@@ -210,11 +213,15 @@ helm test clusterdeck -n capi-dashboard
 cosign verify ghcr.io/aothmen/charts/clusterdeck:0.1.0 \
   --certificate-identity-regexp '^https://github.com/AOTHMEN/clusterdeck/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Optional: verify the SLSA level 3 provenance of the image (slsa-verifier)
+slsa-verifier verify-image ghcr.io/aothmen/clusterdeck:0.1.0@sha256:<digest> \
+  --source-uri github.com/AOTHMEN/clusterdeck --source-tag v0.1.0
 ```
 
 Main values (see [`values.yaml`](charts/clusterdeck/values.yaml)): `auth.mode` (`local` or `proxy`), `sso.*` (client secret from `sso.existingSecret`), `ingress.*`, `manageInCluster.enabled` (manage the CAPI of the hub's own cluster), `readOnly`, `backup.persistence.*`.
 
-**Validation**: every push runs `go test`, `helm lint --strict`, [kubeconform](https://github.com/yannh/kubeconform) on the rendered manifests, then installs the chart in a kind cluster and runs `helm test` and an upgrade. A tag `vX.Y.Z` builds the multi-arch image (SBOM, provenance), scans it with Trivy, signs it, and publishes the chart.
+**Validation**: every push runs `go test`, `helm lint --strict`, [kubeconform](https://github.com/yannh/kubeconform) on the rendered manifests, then installs the chart in a kind cluster and runs `helm test` and an upgrade. A tag `vX.Y.Z` builds the multi-arch image (SBOM, provenance), scans it with Trivy, signs it, generates its SLSA level 3 provenance, and publishes the chart.
 
 ## Network plugins (CNI)
 
@@ -466,6 +473,10 @@ API:
 - Several hub replicas (high availability)
 - `clusterctl move`
 - Unit tests for the health computation and the tree
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
