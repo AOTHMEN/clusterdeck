@@ -3,7 +3,7 @@
 All notable changes to ClusterDeck. Versions follow [Semantic Versioning](https://semver.org/);
 each version is a Git tag and a [GitHub release](https://github.com/AOTHMEN/clusterdeck/releases).
 
-## Unreleased
+## v0.1.0-beta.6 (2026-12-10)
 
 - OpenSSF Best Practices, test coverage (Codecov) and SLSA level 3 provenance of the image and release files.
 - CONTRIBUTING.md.
