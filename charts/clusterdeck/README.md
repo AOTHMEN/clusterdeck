@@ -1,5 +1,13 @@
 # ClusterDeck
 
+[![CI](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml/badge.svg)](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?include_prereleases&sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AOTHMEN/clusterdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AOTHMEN/clusterdeck)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17930/badge)](https://www.bestpractices.dev/projects/17930)
+[![Coverage](https://codecov.io/gh/AOTHMEN/clusterdeck/graph/badge.svg)](https://codecov.io/gh/AOTHMEN/clusterdeck)
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
+[![License](https://img.shields.io/github/license/AOTHMEN/clusterdeck)](https://github.com/AOTHMEN/clusterdeck/blob/main/LICENSE)
+
 Web console for [Cluster API](https://cluster-api.sigs.k8s.io): every management cluster and its workload clusters in one place.
 
 - **Health** of every cluster, machine and control plane, with the resource tree of Cluster API objects
