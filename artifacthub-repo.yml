@@ -1,6 +1,6 @@
 # Artifact Hub (artifacthub.io) metadata of the chart repository oci://ghcr.io/aothmen/charts/capi-console.
 # After adding the repository in Artifact Hub (Control Panel > Add repository > Helm charts, OCI URL above), copy
-# its repository ID here: the next release publishes this file and Artifact Hub shows "Verified publisher".
-repositoryID: ""
+# its repository ID here: the workflow artifacthub.yaml publishes this file and Artifact Hub shows "Verified publisher".
+repositoryID: 32f711d3-a3db-4a35-b442-c120fc8ed50a
 owners:
   - name: AOTHMEN
