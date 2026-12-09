@@ -317,7 +317,7 @@ func (s *Server) demoShell(ctx context.Context, sp *hub.Spoke, ns, name string, 
 	}
 	switch {
 	case p.Command == "version":
-		out.WriteString("Client Version: v1.35.0\nKustomize Version: v5.7.1\nServer Version: v1.35.4\n")
+		out.WriteString("Client Version: v1.35.12\nKustomize Version: v5.7.1\nServer Version: v1.35.4\n")
 	case p.Command == "get" && (what == "nodes" || what == "node" || what == "no"):
 		fmt.Fprintln(tw, "NAME\tSTATUS\tROLES\tAGE\tVERSION")
 		for _, n := range nodes {

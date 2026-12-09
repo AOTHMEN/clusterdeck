@@ -7,7 +7,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/capi-dashboard .
 
 # kubectl for the shell of the console (a static binary, checked against its published checksum).
 FROM golang:1.27 AS kubectl
-ARG KUBECTL_VERSION=v1.35.0
+ARG KUBECTL_VERSION=v1.35.12
 ARG TARGETARCH
 RUN url=https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH:-amd64}/kubectl \
  && curl -fsSLo /kubectl "$url" \
