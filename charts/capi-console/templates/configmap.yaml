@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "capi-console.fullname" . }}
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+data:
+  AUTH_MODE: {{ .Values.auth.mode | quote }}
+  SESSION_TTL: {{ .Values.auth.sessionTTL | quote }}
+  {{- with .Values.auth.adminUsers }}
+  ADMIN_USERS: {{ join "," . | quote }}
+  {{- end }}
+  {{- with .Values.auth.adminGroups }}
+  ADMIN_GROUPS: {{ join "," . | quote }}
+  {{- end }}
+  {{- with .Values.auth.viewerUsers }}
+  VIEWER_USERS: {{ join "," . | quote }}
+  {{- end }}
+  {{- with .Values.auth.viewerGroups }}
+  VIEWER_GROUPS: {{ join "," . | quote }}
+  {{- end }}
+  {{- with .Values.auth.envRoles }}
+  ENV_ROLES: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.auth.logoutURL }}
+  LOGOUT_URL: {{ . | quote }}
+  {{- end }}
+  {{- if .Values.sso.enabled }}
+  OIDC_NAME: {{ .Values.sso.name | quote }}
+  OIDC_ISSUER: {{ required "sso.issuer is required when sso.enabled" .Values.sso.issuer | quote }}
+  OIDC_CLIENT_ID: {{ required "sso.clientID is required when sso.enabled" .Values.sso.clientID | quote }}
+  OIDC_SCOPES: {{ .Values.sso.scopes | quote }}
+  OIDC_GROUPS_CLAIM: {{ .Values.sso.groupsClaim | quote }}
+  {{- with .Values.sso.userClaim }}
+  OIDC_USER_CLAIM: {{ . | quote }}
+  {{- end }}
+  {{- if .Values.sso.autoRedirect }}
+  OIDC_AUTO_REDIRECT: "1"
+  {{- end }}
+  {{- end }}
+  {{- if .Values.readOnly }}
+  READ_ONLY: "1"
+  {{- end }}
+  {{- if not .Values.tokenRotation }}
+  TOKEN_ROTATION: "off"
+  {{- end }}
+  AUDIT_RETENTION_DAYS: {{ .Values.auditRetentionDays | quote }}
+  {{- if .Values.manageInCluster.enabled }}
+  MANAGE_IN_CLUSTER: "1"
+  {{- end }}
+  NODE_DEBUG_IMAGE: {{ .Values.nodeDebug.image | quote }}
+  NODE_DEBUG_NAMESPACE: {{ .Values.nodeDebug.namespace | quote }}
+  {{- if .Values.backup.persistence.enabled }}
+  BACKUP_DIR: /backups
+  {{- end }}

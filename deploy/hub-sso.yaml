@@ -1,0 +1,235 @@
+# CAPI Console hub, with single sign-on (oauth2-proxy + your OIDC directory) and HTTPS exposure (Ingress).
+#
+# No directory yet? Start with deploy/hub.yaml (built-in accounts, nothing else to install) and switch to this
+# file later: both deploy the same Deployment, and the registered management clusters are kept.
+#
+# Deploy it on a cluster SEPARATE from your management clusters, so it keeps working (and alerting) when a
+# management cluster goes down. Management clusters are then registered like Argo CD clusters.
+#
+#   browser ──HTTPS──▶ Ingress ──▶ Service :80 ──▶ pod [ oauth2-proxy :4180 ──▶ dashboard 127.0.0.1:8080 ]
+#
+# The dashboard only listens on 127.0.0.1: it can only be reached through the oauth2-proxy sidecar, which
+# authenticates the user against your directory (OIDC) and passes the identity in X-Forwarded-* headers.
+#
+# Before applying, create the Secret with the OIDC client and a cookie secret:
+#   kubectl -n capi-dashboard create secret generic capi-dashboard-oauth2-proxy \
+#     --from-literal=OAUTH2_PROXY_CLIENT_ID=<client id> \
+#     --from-literal=OAUTH2_PROXY_CLIENT_SECRET=<client secret> \
+#     --from-literal=OAUTH2_PROXY_COOKIE_SECRET=$(openssl rand -base64 32 | tr -- '+/' '-_')
+#
+# The values below are those of the local lab (hack/lab-up.sh: Dex at https://dex.localhost, UI at
+# https://capi.localhost). Adapt the two ConfigMaps and the Ingress host to your environment.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: capi-dashboard
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+---
+# Registered management clusters are stored as Secrets in the hub's namespace (label capi-dashboard.io/secret-type=management-cluster).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-dashboard-hub
+  namespace: capi-dashboard
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-dashboard-hub
+  namespace: capi-dashboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-dashboard-hub
+subjects:
+  - kind: ServiceAccount
+    name: capi-dashboard
+    namespace: capi-dashboard
+---
+# Who may do what. Users are matched on their e-mail or user name, groups on the "groups" claim of the
+# directory (Azure AD / Entra ID, Keycloak, Google Workspace…). Lists are comma-separated.
+#   ADMIN_*  : hub administrators: every action on every environment, plus registering management clusters.
+#   VIEWER_* : read only on every environment.
+#   ENV_ROLES: roles per environment (the "env" of each management cluster), one "<subject> <env> <role>" per
+#              line. Subject: an e-mail / user name, or group:<name>. Env: dev, recette, prd… or * (all).
+#              Roles: viewer (read only), operator (+ scale, upgrade, pause), admin (+ create, delete,
+#              kubeconfigs, token rotation). Several matching lines: the strongest role wins.
+# With VIEWER_* and ENV_ROLES all empty, every authenticated user is a viewer of everything.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: capi-dashboard-auth
+  namespace: capi-dashboard
+data:
+  AUTH_MODE: "proxy"
+  ADMIN_USERS: "admin@capi.lab"
+  ADMIN_GROUPS: ""            # e.g. "platform-admins" (Keycloak) or an Entra ID group object ID
+  VIEWER_USERS: ""
+  VIEWER_GROUPS: ""
+  ENV_ROLES: |
+    # group:team-dev     dev      admin
+    # group:team-dev     recette  viewer
+    # group:ops          *        operator
+    # viewer@capi.lab    *        viewer
+  LOGOUT_URL: "/oauth2/sign_out"
+---
+# oauth2-proxy settings (OAUTH2_PROXY_* environment variables, see https://oauth2-proxy.github.io/oauth2-proxy/).
+#
+# Lab (Dex): the browser reaches Dex at https://dex.localhost, the proxy reaches it inside the cluster,
+# hence the explicit endpoints (OIDC discovery skipped).
+#
+# Keycloak:    OAUTH2_PROXY_PROVIDER: keycloak-oidc
+#              OAUTH2_PROXY_OIDC_ISSUER_URL: https://keycloak.example.com/realms/<realm>
+#              OAUTH2_PROXY_ALLOWED_ROLES / groups come from the "groups" mapper of the client
+# Entra ID:    OAUTH2_PROXY_PROVIDER: entra-id
+#              OAUTH2_PROXY_OIDC_ISSUER_URL: https://login.microsoftonline.com/<tenant-id>/v2.0
+# Google:      OAUTH2_PROXY_PROVIDER: google   (groups need a service account, see the oauth2-proxy docs)
+# In every case: remove the SKIP_OIDC_DISCOVERY / LOGIN / REDEEM / JWKS lines and set REDIRECT_URL to
+# https://<your host>/oauth2/callback (also registered in the directory as the client's redirect URI).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: capi-dashboard-oauth2-proxy
+  namespace: capi-dashboard
+data:
+  OAUTH2_PROXY_PROVIDER: "oidc"
+  OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: "Dex (lab)"
+  OAUTH2_PROXY_OIDC_ISSUER_URL: "https://dex.localhost/dex"
+  OAUTH2_PROXY_SKIP_OIDC_DISCOVERY: "true"
+  OAUTH2_PROXY_LOGIN_URL: "https://dex.localhost/dex/auth"
+  OAUTH2_PROXY_REDEEM_URL: "http://dex.dex.svc.cluster.local:5556/dex/token"
+  OAUTH2_PROXY_OIDC_JWKS_URL: "http://dex.dex.svc.cluster.local:5556/dex/keys"
+  OAUTH2_PROXY_REDIRECT_URL: "https://capi.localhost/oauth2/callback"
+  OAUTH2_PROXY_SCOPE: "openid email profile groups"
+  OAUTH2_PROXY_EMAIL_DOMAINS: "*"            # restrict to your domain, e.g. "example.com"
+  OAUTH2_PROXY_UPSTREAMS: "http://127.0.0.1:8080/"
+  OAUTH2_PROXY_HTTP_ADDRESS: "0.0.0.0:4180"
+  OAUTH2_PROXY_REVERSE_PROXY: "true"         # behind the Ingress
+  OAUTH2_PROXY_PASS_USER_HEADERS: "true"     # X-Forwarded-User / -Email / -Groups / -Preferred-Username
+  OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "false"
+  OAUTH2_PROXY_APPROVAL_PROMPT: "auto"       # no consent screen at each login
+  OAUTH2_PROXY_COOKIE_SECURE: "true"
+  OAUTH2_PROXY_COOKIE_SAMESITE: "lax"
+  OAUTH2_PROXY_COOKIE_EXPIRE: "12h"
+  OAUTH2_PROXY_SILENCE_PING_LOGGING: "true"
+  # Sign-in and error pages in the CAPI Console look (deploy/oauth2-proxy-templates, ConfigMap created by "make deploy").
+  OAUTH2_PROXY_CUSTOM_TEMPLATES_DIR: "/templates"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: capi-dashboard }
+  template:
+    metadata:
+      labels: { app: capi-dashboard }
+    spec:
+      serviceAccountName: capi-dashboard
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: capi-dashboard
+          image: capi-dashboard:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            # 127.0.0.1 only: reachable through the oauth2-proxy sidecar, never directly.
+            - { name: HOST, value: "127.0.0.1" }
+            - { name: PORT, value: "8080" }
+            - { name: HEALTH_PORT, value: "8081" }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            # Also manage the hub cluster itself if it is a CAPI management cluster
+            # (then apply spoke-rbac.yaml here and bind its ClusterRole to this ServiceAccount).
+            # - { name: MANAGE_IN_CLUSTER, value: "1" }
+            # - { name: READ_ONLY, value: "1" }
+            # - { name: TOKEN_ROTATION, value: "off" }
+          envFrom:
+            - configMapRef: { name: capi-dashboard-auth }
+            - secretRef: { name: capi-dashboard-notify, optional: true }   # notifications (see deploy/hub.yaml)
+            - secretRef: { name: capi-dashboard-backup, optional: true }   # etcd snapshots (see deploy/hub.yaml)
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }   # etcd snapshots are checked there before they are stored
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+          envFrom:
+            - configMapRef: { name: capi-dashboard-oauth2-proxy }
+            - secretRef: { name: capi-dashboard-oauth2-proxy }
+          ports:
+            - { name: http, containerPort: 4180 }
+          readinessProbe:
+            httpGet: { path: /ping, port: 4180 }
+          livenessProbe:
+            httpGet: { path: /ping, port: 4180 }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: templates, mountPath: /templates, readOnly: true }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 4Gi }
+        - name: templates
+          configMap: { name: capi-dashboard-oauth2-proxy-templates }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+spec:
+  selector: { app: capi-dashboard }
+  ports:
+    - { name: http, port: 80, targetPort: http }   # oauth2-proxy, never the dashboard directly
+---
+# HTTPS: the certificate is issued by cert-manager (lab: a local CA, "capi-lab-ca"). In a company, use your
+# ClusterIssuer (internal PKI or Let's Encrypt) and your host name.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+  annotations:
+    cert-manager.io/cluster-issuer: capi-lab-ca
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: ["capi.localhost"]
+      secretName: capi-dashboard-tls
+  rules:
+    - host: capi.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: capi-dashboard, port: { name: http } }
+# ---
+# Only with MANAGE_IN_CLUSTER=1:
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: ClusterRoleBinding
+# metadata: { name: capi-dashboard-hub-in-cluster }
+# roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: capi-dashboard-manager }
+# subjects: [{ kind: ServiceAccount, name: capi-dashboard, namespace: capi-dashboard }]

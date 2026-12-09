@@ -1,0 +1,122 @@
+# CAPI Console hub. Install it on a cluster SEPARATE from your management clusters, so that it keeps working (and
+# alerting) when one goes down; management clusters are then registered from the UI, like Argo CD clusters.
+
+image:
+  repository: ghcr.io/aothmen/capi-console
+  # Defaults to the appVersion of the chart.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Authentication.
+auth:
+  # local: built-in accounts (first sign-in: user "admin", password in the Secret capi-dashboard-initial-admin), plus
+  # an optional "Sign in with <SSO>" button (sso below). proxy: identity from a reverse proxy (X-Forwarded-Email /
+  # X-Forwarded-Groups), e.g. oauth2-proxy: the console must then only be reachable through it.
+  mode: local
+  sessionTTL: 12h
+  # Hub administrators and viewers from the directory (SSO or proxy): users and groups.
+  adminUsers: []
+  adminGroups: []
+  viewerUsers: []
+  viewerGroups: []
+  # Roles per environment: "group:<g> <env|*> <viewer|operator|admin>" or "user:<u> …", one per line.
+  envRoles: ""
+  logoutURL: ""
+
+# Single sign-on (OpenID Connect: Entra ID, Keycloak, Okta, Google, Dex…). Register the console as a client with the
+# redirect URI https://<host>/auth/sso/callback. The client secret is read from a Secret of yours (existingSecret,
+# key OIDC_CLIENT_SECRET), never from the values.
+sso:
+  enabled: false
+  name: SSO
+  issuer: ""
+  clientID: ""
+  existingSecret: ""
+  scopes: openid profile email groups
+  groupsClaim: groups
+  userClaim: ""
+  autoRedirect: false
+
+# Optional Secrets (created by you) whose keys become environment variables of the console:
+#  notify: NOTIFY_SLACK_WEBHOOK_URL, NOTIFY_TEAMS_WEBHOOK_URL, NOTIFY_WEBHOOK_URL, NOTIFY_EVENTS, CONSOLE_URL…
+#  backup: BACKUP_S3_ENDPOINT, BACKUP_S3_REGION, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY…
+notify:
+  existingSecret: ""
+backup:
+  existingSecret: ""
+  # etcd snapshots in a PersistentVolume instead of S3 (BACKUP_DIR=/backups).
+  persistence:
+    enabled: false
+    existingClaim: ""
+    size: 20Gi
+    storageClass: ""
+
+# Everybody read-only, whatever their role.
+readOnly: false
+# Replace the long-lived tokens of the registered management clusters by short-lived ones (7 days, renewed).
+tokenRotation: true
+# Audit journal: days kept (0: everything).
+auditRetentionDays: 90
+
+# The cluster the console runs in is also a Cluster API management cluster, managed as "in-cluster": the chart then
+# gives the console's ServiceAccount the rights it needs there (Cluster API objects, events, nodes, pods, logs,
+# cluster kubeconfigs; etcd checks with pods/exec in kube-system).
+manageInCluster:
+  enabled: false
+  etcdChecks: true
+
+# Node debug (a short-lived privileged pod on a node of a workload cluster, admins only).
+nodeDebug:
+  image: busybox:1.37
+  namespace: kube-system
+
+# Other environment variables of the console.
+extraEnv: []
+extraEnvFrom: []
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Always expose it over HTTPS: passwords and session cookies go through it.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  #  cert-manager.io/cluster-issuer: letsencrypt
+  host: capi.example.com
+  tls:
+    enabled: true
+    secretName: capi-console-tls
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# etcd snapshots are checked in /tmp before they are stored.
+tmpSizeLimit: 4Gi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]

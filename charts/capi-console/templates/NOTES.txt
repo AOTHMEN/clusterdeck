@@ -1,0 +1,20 @@
+CAPI Console is installed in the namespace {{ .Release.Namespace }}.
+
+{{- if .Values.ingress.enabled }}
+Open it: https://{{ .Values.ingress.host }}
+{{- else }}
+Open it (no Ingress): kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "capi-console.fullname" . }} 8080:{{ .Values.service.port }}
+then http://localhost:8080
+{{- end }}
+{{- if eq .Values.auth.mode "local" }}
+
+First sign-in: user "admin", with the password generated at first start:
+  kubectl -n {{ .Release.Namespace }} get secret capi-dashboard-initial-admin -o jsonpath='{.data.password}' | base64 -d
+Change it after signing in: that Secret is then deleted.
+{{- end }}
+
+Then register your Cluster API management clusters: Management > Register (a kubeconfig context, or a server URL
+and a token from deploy/spoke-rbac.yaml applied on the management cluster).
+{{- if .Values.manageInCluster.enabled }}
+This cluster itself is managed as "in-cluster".
+{{- end }}

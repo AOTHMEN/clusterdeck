@@ -1,0 +1,21 @@
+apiVersion: v2
+name: capi-console
+description: "Web console for Cluster API: every management cluster and its workload clusters in one place (health, creation, scaling, upgrades, etcd, backups, kubectl, troubleshooting, alerts, audit)."
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.28.0-0"
+home: https://github.com/AOTHMEN/capi-console
+sources:
+  - https://github.com/AOTHMEN/capi-console
+icon: https://raw.githubusercontent.com/AOTHMEN/capi-console/main/docs/logo.svg
+keywords: [cluster-api, capi, kubernetes, dashboard, multi-cluster, clusterctl]
+maintainers:
+  - name: AOTHMEN
+    url: https://github.com/AOTHMEN
+annotations:
+  artifacthub.io/category: monitoring-logging
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/images: |
+    - name: capi-console
+      image: ghcr.io/aothmen/capi-console:0.1.0

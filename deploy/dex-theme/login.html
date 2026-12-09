@@ -1,0 +1,34 @@
+{{ template "header.html" . }}
+
+<div class="theme-panel">
+  <h2 class="theme-heading">Sign in</h2>
+  <p class="cl-sub">Choose how to sign in to the CAPI Console.</p>
+
+  <div class="cl-connectors">
+    {{ range $c := .Connectors }}
+    <a class="cl-connector" href="{{ $c.URL }}" target="_self">
+      {{ if eq $c.Type "ldap" }}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v4H3zm0 6h18v4H3zm0 6h18v4H3zM6 5.5h2v1H6zm0 6h2v1H6zm0 6h2v1H6z"/></svg>
+      {{ else }}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z"/></svg>
+      {{ end }}
+      <span>{{ $c.Name }}</span>
+      <svg class="cl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z"/></svg>
+    </a>
+    {{ end }}
+  </div>
+
+  <div class="cl-help">Use the corporate directory with your company account. Trouble signing in? Contact your platform team.</div>
+</div>
+
+<style>
+  .cl-connectors { display:grid; gap:10px; }
+  .cl-connector { display:flex; align-items:center; gap:12px; height:52px; padding:0 14px; border:1px solid var(--line); border-radius:8px;
+                  background:#fff; color:var(--text); text-decoration:none; font-weight:600; transition:border-color .15s, box-shadow .15s; }
+  .cl-connector:hover { border-color:var(--accent); box-shadow:0 0 0 3px rgba(11,142,163,.12); }
+  .cl-connector svg { width:20px; height:20px; fill:var(--accent); flex:none; }
+  .cl-connector span { flex:1; }
+  .cl-connector .cl-chev { fill:#9aabb6; }
+</style>
+
+{{ template "footer.html" . }}

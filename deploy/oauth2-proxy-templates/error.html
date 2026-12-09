@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>{{ .StatusCode }} {{ .Title }} · CAPI Console</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2733'/%3E%3Cg fill='none' stroke='%235fd3e6' stroke-width='2'%3E%3Cpolygon points='16,4 26,10 26,22 16,28 6,22 6,10'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%235fd3e6'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+    :root { --nav:#0f2733; --accent:#0b8ea3; --accent-h:#097a8c; --text:#1f2d36; --muted:#6d7f8b; --line:#dbe2e8; --bad:#d64550; --bg:#f6f8fa; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; height:100%; }
+    body { font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; color:var(--text);
+           display:grid; grid-template-columns:minmax(320px,44%) 1fr; background:var(--bg); }
+    .cl-side { position:relative; overflow:hidden; color:#cfe3ea; padding:48px 56px; display:flex; flex-direction:column;
+               background:radial-gradient(1200px 600px at -10% 110%, #1d5566 0%, transparent 60%),
+                          radial-gradient(900px 500px at 120% -10%, #13414f 0%, transparent 55%), var(--nav); }
+    .cl-side::after { content:""; position:absolute; inset:0; pointer-events:none; opacity:.08;
+                      background-image:linear-gradient(#5fd3e6 1px,transparent 1px),linear-gradient(90deg,#5fd3e6 1px,transparent 1px);
+                      background-size:44px 44px; mask-image:linear-gradient(160deg,transparent 30%,#000 100%); }
+    .cl-brand { display:flex; align-items:center; gap:12px; color:#fff; font-weight:700; font-size:18px; }
+    .cl-brand small { display:block; font-weight:400; font-size:12px; color:#8fb4c2; letter-spacing:.06em; text-transform:uppercase; }
+    .cl-pitch { margin:auto 0; max-width:420px; position:relative; z-index:1; }
+    .cl-pitch h1 { color:#fff; font-size:30px; line-height:1.2; margin:0 0 14px; }
+    .cl-pitch p { margin:0 0 28px; color:#9fbac5; line-height:1.55; }
+    .cl-feat { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
+    .cl-feat li { display:flex; gap:12px; line-height:1.45; }
+    .cl-feat svg { flex:none; width:20px; height:20px; margin-top:1px; }
+    .cl-feat b { color:#fff; font-weight:600; display:block; }
+    .cl-feat span { color:#8fb4c2; font-size:13px; }
+    .cl-side-foot { font-size:12px; color:#6f95a3; position:relative; z-index:1; }
+    .cl-main { display:flex; align-items:center; justify-content:center; padding:40px 24px; }
+    .cl-panel { width:100%; max-width:380px; }
+    .cl-panel h2 { font-size:24px; margin:0 0 6px; }
+    .cl-sub { color:var(--muted); margin:0 0 28px; line-height:1.5; }
+    .cl-btn { width:100%; height:46px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600;
+              cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none;
+              box-shadow:0 1px 2px rgba(15,39,51,.15); transition:background .15s; }
+    .cl-btn:hover { background:var(--accent-h); }
+    .cl-btn svg { width:18px; height:18px; fill:currentColor; }
+    .cl-btn.ghost { background:#fff; color:var(--text); border:1px solid var(--line); box-shadow:none; }
+    .cl-btn.ghost:hover { border-color:var(--accent); color:var(--accent); }
+    .cl-btn[disabled] { opacity:.75; cursor:progress; }
+    .cl-msg { background:#eaf6f8; border:1px solid #bfe3ea; color:#0b5f6d; border-radius:8px; padding:10px 12px; margin:0 0 18px; font-size:13px; }
+    .cl-help { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; line-height:1.5; }
+    .cl-ver { margin-top:10px; color:#a6b4bd; font-size:11.5px; }
+    @media (max-width:860px) { body { grid-template-columns:1fr; } .cl-side { padding:24px; } .cl-pitch, .cl-side-foot { display:none; } }
+    .cl-code { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.06em; color:var(--bad); background:#fdecee;
+               border:1px solid #f5c2c7; border-radius:12px; padding:3px 10px; margin-bottom:14px; }
+    .cl-actions { display:grid; gap:10px; }
+    .cl-rid { font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:11.5px; color:#a6b4bd; margin-top:10px; word-break:break-all; }
+  </style>
+</head>
+<body>
+  <aside class="cl-side">
+    <div class="cl-brand">
+      <svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true"><g fill="none" stroke="#5fd3e6" stroke-width="2"><polygon points="16,3 28,10 28,22 16,29 4,22 4,10"/><circle cx="16" cy="16" r="4" fill="#5fd3e6"/><path d="M16 12V3M16 20v9M12.5 14 4 10M19.5 18 28 22M12.5 18 4 22M19.5 14 28 10"/></g></svg>
+      <div>CAPI Console<small>Cluster API hub</small></div>
+    </div>
+    <div class="cl-pitch">
+      <h1>Every management cluster, one console.</h1>
+      <p>Operate the Kubernetes clusters managed by Cluster API across dev, recette and production, from a single place.</p>
+      <ul class="cl-feat">
+        <li><svg viewBox="0 0 24 24" fill="#5fd3e6"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><div><b>Workload clusters</b><span>Topology, machines, upgrades and scaling.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="#5fd3e6"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10z"/></svg><div><b>Management health</b><span>etcd quorum, leaders, webhooks and certificates.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="#5fd3e6"><path d="M12 1a5 5 0 0 0-5 5v3H5v13h14V9h-2V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 0 1 6 0v3z"/></svg><div><b>Role-based access</b><span>Read-only or admin, every change audited.</span></div></li>
+      </ul>
+    </div>
+    <div class="cl-side-foot">Protected by single sign-on</div>
+  </aside>
+  <main class="cl-main">
+    <div class="cl-panel">
+      <span class="cl-code">ERROR {{ .StatusCode }}</span>
+      <h2>{{ .Title }}</h2>
+      <p class="cl-sub">{{ if .Message }}{{ .Message }}{{ else }}Something went wrong while signing you in.{{ end }}</p>
+      <div class="cl-actions">
+        <a class="cl-btn" href="{{ .ProxyPrefix }}/sign_in">Sign in again</a>
+        <a class="cl-btn ghost" href="/">Back to the console</a>
+      </div>
+      <div class="cl-help">If this keeps happening, contact your platform team and give them the request ID below.</div>
+      {{ if .RequestID }}<div class="cl-rid">Request ID: {{ .RequestID }}</div>{{ end }}
+    </div>
+  </main>
+</body>
+</html>

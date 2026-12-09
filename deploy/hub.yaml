@@ -1,0 +1,184 @@
+# CAPI Console hub, with built-in accounts (AUTH_MODE=local) and HTTPS exposure (Ingress).
+# Nothing else to install: no identity provider, no oauth2-proxy.
+#
+#   browser ──HTTPS──▶ Ingress ──▶ Service :80 ──▶ pod [ dashboard :8080 (sign-in page + session cookie) ]
+#
+# First sign-in: user "admin", with the random password generated at first start:
+#   kubectl -n capi-dashboard get secret capi-dashboard-initial-admin -o jsonpath='{.data.password}' | base64 -d
+# Change it after signing in (Password, top right): the Secret above is then deleted. Admins create the other
+# accounts in the Users page (roles admin / viewer).
+#
+# Accounts are stored in the Secret capi-dashboard-users (bcrypt hashes). Lost every admin password? Delete that
+# Secret and restart the pod: a new "admin" account and initial password are generated.
+#
+# Single sign-on (optional): add a "Sign in with <name>" button for your company directory (Entra ID, Keycloak,
+# Okta, Google, Dex…), next to the built-in accounts. Register the console as an OpenID Connect client (redirect
+# URI https://<host>/auth/sso/callback), then create the Secret below and restart the pod:
+#   kubectl -n capi-dashboard create secret generic capi-dashboard-sso \
+#     --from-literal=OIDC_NAME='Entra ID' \
+#     --from-literal=OIDC_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0 \
+#     --from-literal=OIDC_CLIENT_ID=<client-id> --from-literal=OIDC_CLIENT_SECRET=<secret> \
+#     --from-literal=ADMIN_GROUPS=<group> \
+#     --from-literal=ENV_ROLES=$'group:team-dev dev admin\ngroup:ops * operator'
+#   kubectl -n capi-dashboard rollout restart deploy/capi-dashboard
+# Directory users get their roles from ADMIN_USERS / ADMIN_GROUPS (hub admins), VIEWER_USERS / VIEWER_GROUPS and
+# ENV_ROLES (see deploy/hub-sso.yaml); without any, nobody from the directory can sign in. Other settings:
+# OIDC_SCOPES (default "openid profile email groups"), OIDC_GROUPS_CLAIM (default "groups"), OIDC_USER_CLAIM,
+# OIDC_REDIRECT_URL, OIDC_INTERNAL_URL (reach the issuer through another URL), OIDC_CA_FILE (private CA).
+#
+# Notifications (optional): Slack, Microsoft Teams (workflow "When a Teams webhook request is received") or any
+# webhook, when a cluster turns Degraded or recovers, a management cluster is unreachable, or control-plane
+# certificates near their expiry (30, 7, 1 days); add "audit" to NOTIFY_EVENTS for every change of the journal:
+#   kubectl -n capi-dashboard create secret generic capi-dashboard-notify \
+#     --from-literal=NOTIFY_SLACK_WEBHOOK_URL=https://hooks.slack.com/services/... \
+#     --from-literal=NOTIFY_EVENTS=health,certificates --from-literal=CONSOLE_URL=https://capi.example.com
+#   kubectl -n capi-dashboard rollout restart deploy/capi-dashboard
+#
+# etcd snapshots of the workload clusters (optional): an S3 bucket (AWS, MinIO, Ceph, Scaleway, OVH…):
+#   kubectl -n capi-dashboard create secret generic capi-dashboard-backup \
+#     --from-literal=BACKUP_S3_ENDPOINT=https://s3.eu-west-3.amazonaws.com --from-literal=BACKUP_S3_REGION=eu-west-3 \
+#     --from-literal=BACKUP_S3_BUCKET=my-etcd-backups \
+#     --from-literal=BACKUP_S3_ACCESS_KEY=... --from-literal=BACKUP_S3_SECRET_KEY=...
+#   kubectl -n capi-dashboard rollout restart deploy/capi-dashboard
+# or a PersistentVolume: BACKUP_DIR=/backups in that Secret, and the "backups" volume below on a PersistentVolumeClaim.
+#
+# Want the whole console behind the company SSO, with no built-in accounts? Use deploy/hub-sso.yaml instead.
+#
+# Deploy it on a cluster SEPARATE from your management clusters, so it keeps working (and alerting) when a
+# management cluster goes down. Management clusters are then registered like Argo CD clusters.
+#
+# The values below are those of the local lab (UI at https://capi.localhost). Adapt the Ingress to your environment.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: capi-dashboard
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+---
+# Secrets of the hub's namespace: registered management clusters (label capi-dashboard.io/secret-type=management-cluster),
+# the built-in accounts (capi-dashboard-users, capi-dashboard-session, capi-dashboard-initial-admin) and the audit journal
+# (capi-dashboard-audit-<day>, label capi-dashboard.io/secret-type=audit).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-dashboard-hub
+  namespace: capi-dashboard
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-dashboard-hub
+  namespace: capi-dashboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-dashboard-hub
+subjects:
+  - kind: ServiceAccount
+    name: capi-dashboard
+    namespace: capi-dashboard
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: capi-dashboard-auth
+  namespace: capi-dashboard
+data:
+  AUTH_MODE: "local"
+  SESSION_TTL: "12h"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+spec:
+  replicas: 1   # accounts are cached in memory: keep a single replica
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: capi-dashboard }
+  template:
+    metadata:
+      labels: { app: capi-dashboard }
+    spec:
+      serviceAccountName: capi-dashboard
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: capi-dashboard
+          image: capi-dashboard:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: HOST, value: "0.0.0.0" }   # every request is authenticated (sign-in page, session cookie)
+            - { name: PORT, value: "8080" }
+            - { name: HEALTH_PORT, value: "8081" }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            # - { name: MANAGE_IN_CLUSTER, value: "1" }
+            # - { name: READ_ONLY, value: "1" }
+            # - { name: TOKEN_ROTATION, value: "off" }
+          envFrom:
+            - configMapRef: { name: capi-dashboard-auth }
+            - secretRef: { name: capi-dashboard-sso, optional: true }   # single sign-on, see the top of this file
+            - secretRef: { name: capi-dashboard-notify, optional: true }   # notifications, see the top of this file
+            - secretRef: { name: capi-dashboard-backup, optional: true }   # etcd snapshots, see the top of this file
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }   # etcd snapshots are checked there before they are stored
+            # - { name: backups, mountPath: /backups }   # BACKUP_DIR=/backups
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 4Gi }
+        # - name: backups
+        #   persistentVolumeClaim: { claimName: capi-dashboard-backups }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+spec:
+  selector: { app: capi-dashboard }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+# HTTPS: the certificate is issued by cert-manager (lab: a local CA, "capi-lab-ca"). In a company, use your
+# ClusterIssuer (internal PKI or Let's Encrypt) and your host name. Always expose it over HTTPS: passwords and
+# session cookies go through it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: capi-dashboard
+  namespace: capi-dashboard
+  annotations:
+    cert-manager.io/cluster-issuer: capi-lab-ca
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: ["capi.localhost"]
+      secretName: capi-dashboard-tls
+  rules:
+    - host: capi.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: capi-dashboard, port: { name: http } }

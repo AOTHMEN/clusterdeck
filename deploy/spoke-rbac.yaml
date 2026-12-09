@@ -1,0 +1,153 @@
+# Apply on each CAPI management cluster you want to register MANUALLY with the hub ("Server URL + token").
+# (Registering "From a kubeconfig context" creates exactly these objects for you.)
+#
+#   kubectl apply -f deploy/spoke-rbac.yaml
+#   kubectl -n capi-dashboard get secret capi-dashboard-manager-token -o jsonpath='{.data.token}' | base64 -d
+#   kubectl -n capi-dashboard get secret capi-dashboard-manager-token -o jsonpath='{.data.ca\.crt}' | base64 -d
+#
+# Keep in sync with ManagerRules, EtcdRules and RotationRules in internal/hub/register.go.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: capi-dashboard
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: capi-dashboard-manager
+  namespace: capi-dashboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: capi-dashboard-manager
+rules:
+  # Read + watch (real-time cache) and actions on every Cluster API group.
+  - apiGroups: ["cluster.x-k8s.io", "controlplane.cluster.x-k8s.io", "infrastructure.cluster.x-k8s.io", "bootstrap.cluster.x-k8s.io", "addons.cluster.x-k8s.io", "ipam.cluster.x-k8s.io", "runtime.cluster.x-k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["clusterctl.cluster.x-k8s.io"]
+    resources: ["providers"]
+    verbs: ["get", "list", "watch"]
+  # Events, and the management cluster status page (nodes, controllers and their pods).
+  - apiGroups: [""]
+    resources: ["events", "nodes", "pods", "namespaces"]
+    verbs: ["get", "list"]
+  # Creating a cluster in a namespace that does not exist yet: the hub creates the namespace.
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list"]
+  # Workload cluster kubeconfigs (<cluster>-kubeconfig).
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+  # Diagnostics: controller logs, leader election, admission webhooks and their endpoints.
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations", "mutatingwebhookconfigurations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: capi-dashboard-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: capi-dashboard-manager
+subjects:
+  - kind: ServiceAccount
+    name: capi-dashboard-manager
+    namespace: capi-dashboard
+---
+# etcd status: lets the hub run READ-ONLY etcdctl commands (endpoint status / health, member list) inside the
+# etcd static pods, in kube-system only. pods/exec is a powerful permission: delete this Role and RoleBinding
+# to disable the etcd checks (the rest of the dashboard keeps working).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-dashboard-manager-etcd
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-dashboard-manager-etcd
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-dashboard-manager-etcd
+subjects:
+  - kind: ServiceAccount
+    name: capi-dashboard-manager
+    namespace: capi-dashboard
+---
+# Token rotation: the hub replaces its long-lived token by short-lived ones (TokenRequest, 7 days, renewed at
+# half-life) and then deletes the long-lived token Secret below.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-dashboard-manager-rotation
+  namespace: capi-dashboard
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["capi-dashboard-manager"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["capi-dashboard-manager-token"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-dashboard-manager-rotation
+  namespace: capi-dashboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-dashboard-manager-rotation
+subjects:
+  - kind: ServiceAccount
+    name: capi-dashboard-manager
+    namespace: capi-dashboard
+---
+# The hub's short-lived tokens are bound to this Secret: deleting it revokes ALL of them at once
+# (emergency revocation):  kubectl -n capi-dashboard delete secret capi-dashboard-manager-binding
+# Recreate it (kubectl apply -f deploy/spoke-rbac.yaml) and re-register the cluster afterwards.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: capi-dashboard-manager-binding
+  namespace: capi-dashboard
+type: Opaque
+---
+# Long-lived token, only used to register the cluster: the hub revokes it after its first rotation.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: capi-dashboard-manager-token
+  namespace: capi-dashboard
+  annotations:
+    kubernetes.io/service-account.name: capi-dashboard-manager
+type: kubernetes.io/service-account-token

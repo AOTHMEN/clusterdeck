@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAPI Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect width="64" height="64" rx="14" fill="#0f2733"/%3E%3Cg transform="translate(4 4) scale(.875)"%3E%3Ccircle cx="32" cy="32" r="27" fill="none" stroke="#5fd3e6" stroke-opacity=".35" stroke-width="2"/%3E%3Cg stroke="#5fd3e6" stroke-width="3.2" stroke-linecap="round"%3E%3Cline x1="32.0" y1="21.0" x2="32.0" y2="11.0"/%3E%3Cline x1="41.5" y1="26.5" x2="50.2" y2="21.5"/%3E%3Cline x1="41.5" y1="37.5" x2="50.2" y2="42.5"/%3E%3Cline x1="32.0" y1="43.0" x2="32.0" y2="53.0"/%3E%3Cline x1="22.5" y1="37.5" x2="13.8" y2="42.5"/%3E%3Cline x1="22.5" y1="26.5" x2="13.8" y2="21.5"/%3E%3C/g%3E%3Ccircle cx="32" cy="32" r="9" fill="#5fd3e6"/%3E%3Ccircle cx="32" cy="32" r="3.5" fill="#0f2733"/%3E%3Cg fill="#fff"%3E%3Ccircle cx="32.0" cy="6.8" r="4.2"/%3E%3Ccircle cx="53.8" cy="19.4" r="4.2"/%3E%3Ccircle cx="53.8" cy="44.6" r="4.2"/%3E%3Ccircle cx="32.0" cy="57.2" r="4.2"/%3E%3Ccircle cx="10.2" cy="44.6" r="4.2"/%3E%3Ccircle cx="10.2" cy="19.4" r="4.2"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#5fd3e6" stroke-opacity=".35" stroke-width="2"/><g stroke="#5fd3e6" stroke-width="3.2" stroke-linecap="round"><line x1="32.0" y1="21.0" x2="32.0" y2="11.0"/><line x1="41.5" y1="26.5" x2="50.2" y2="21.5"/><line x1="41.5" y1="37.5" x2="50.2" y2="42.5"/><line x1="32.0" y1="43.0" x2="32.0" y2="53.0"/><line x1="22.5" y1="37.5" x2="13.8" y2="42.5"/><line x1="22.5" y1="26.5" x2="13.8" y2="21.5"/></g><circle cx="32" cy="32" r="9" fill="#5fd3e6"/><circle cx="32" cy="32" r="3.5" fill="#0f2733"/><g fill="#fff"><circle cx="32.0" cy="6.8" r="4.2"/><circle cx="53.8" cy="19.4" r="4.2"/><circle cx="53.8" cy="44.6" r="4.2"/><circle cx="32.0" cy="57.2" r="4.2"/><circle cx="10.2" cy="44.6" r="4.2"/><circle cx="10.2" cy="19.4" r="4.2"/></g></svg>
+      <span>CAPI<br><small>Console</small></span>
+    </div>
+    <a href="#/clusters" data-nav="clusters" title="Clusters">
+      <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Clusters</span>
+    </a>
+    <a href="#/managements" data-nav="management" title="CAPI management clusters (hub)">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zm0 6.5h16v5H4zM4 17h16v3H4zM6 6v1h2V6zm0 6.5v1h2v-1z"/></svg><span>Management</span>
+    </a>
+    <a href="#/new" data-nav="new" data-need="admin" data-m="*" title="New cluster">
+      <svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg><span>Create</span>
+    </a>
+    <a href="#/users" data-nav="users" id="navUsers" title="Users (built-in accounts)" hidden>
+      <svg viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-7 1.7-7 4v2h14v-2c0-2.3-3.7-4-7-4zm8-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm1.2 2.1c1.9.6 3.8 1.8 3.8 3.9v2h-4v-2c0-1.5-.7-2.8-2-3.7.7-.2 1.5-.2 2.2-.2z"/></svg><span>Users</span>
+    </a>
+    <a href="#/schedule" data-nav="schedule" title="Scheduled upgrades and scalings: maintenance windows and approvals">
+      <svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14zM8 12h3v3H8z"/></svg><span>Schedule</span><b class="nav-badge" id="navSchedBadge" hidden></b>
+    </a>
+    <a href="#/audit" data-nav="audit" title="Audit journal: who did what, and when">
+      <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 1 0 8.9 10.3h-2A7 7 0 1 1 13 5zm-1 4v6l5 3 1-1.6-4-2.4V7z"/><path d="M17 2h5v5z"/></svg><span>Audit</span>
+    </a>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="topbar-right">
+        <span class="demo-badge" id="demoBadge" hidden>DEMO MODE</span>
+        <span class="ro-badge" id="roBadge" hidden>READ-ONLY</span>
+        <a class="mgmt-badge" id="mgmtBadge" href="#/managements" title="Management clusters status" hidden></a>
+        <span class="user-chip" id="userChip" hidden></span>
+        <span class="live" id="live" title="Real-time updates (Kubernetes watch)"><i></i>LIVE</span>
+      </div>
+    </header>
+    <div class="pw-banner" id="pwBanner" hidden>You are signed in with a <b>temporary password</b>. Choose your own to secure your account. <button class="btn sm primary" id="pwBannerBtn">Change password</button></div>
+    <div id="view" class="view"></div>
+  </div>
+
+  <aside class="panel" id="panel" aria-hidden="true">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kind" id="panelKind"></div>
+        <div class="panel-title" id="panelTitle"></div>
+      </div>
+      <button class="icon-btn" id="panelClose" title="Close">✕</button>
+    </div>
+    <div class="tabs" id="panelTabs">
+      <button data-tab="summary" class="active">Summary</button>
+      <button data-tab="yaml">YAML</button>
+      <button data-tab="events">Events</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+
+  <aside class="panel logpanel" id="logPanel" aria-hidden="true">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kind">Logs · <span id="logSub"></span></div>
+        <div class="panel-title" id="logTitle"></div>
+      </div>
+      <button class="icon-btn" id="logClose" title="Close (Esc)">✕</button>
+    </div>
+    <div class="log-tools">
+      <label>Container <select id="lContainer"></select></label>
+      <label>Lines <select id="lTail"><option>100</option><option selected>500</option><option>2000</option><option>10000</option></select></label>
+      <input id="lFilter" type="search" placeholder="Filter (text)…">
+      <label title="Logs of the previous (crashed) container"><input type="checkbox" id="lPrevious"> Previous</label>
+      <label><input type="checkbox" id="lErrors"> Errors &amp; warnings only</label>
+      <label><input type="checkbox" id="lWrap"> Wrap</label>
+      <label title="Refresh every 3 s"><input type="checkbox" id="lFollow"> Follow</label>
+      <button class="btn sm" id="lRefresh">⟳</button>
+      <button class="btn sm" id="lDownload">Download</button>
+    </div>
+    <div class="log-stats muted" id="logStats"></div>
+    <div class="logbody" id="logBody"></div>
+  </aside>
+
+  <aside class="panel logpanel shellpanel" id="shellPanel" aria-hidden="true">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kind">kubectl · <span id="shSub"></span></div>
+        <div class="panel-title" id="shTitle"></div>
+      </div>
+      <button class="icon-btn" id="shClose" title="Close (Esc)">✕</button>
+    </div>
+    <div class="sh-tools" id="shTools"></div>
+    <div class="shbody" id="shBody"></div>
+    <div class="sh-suggest" id="shSuggest" hidden></div>
+    <form class="sh-input" id="shForm" autocomplete="off">
+      <span class="sh-prompt">$</span>
+      <input id="shInput" spellcheck="false" autocapitalize="off" placeholder="kubectl get pods -A   (k = kubectl · Tab completes · | grep filters · ↑↓ history · help)">
+      <button class="btn sm primary" id="shRun">Run</button>
+    </form>
+  </aside>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" data-close>✕</button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

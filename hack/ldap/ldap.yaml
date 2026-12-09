@@ -1,0 +1,44 @@
+# OpenLDAP directory of the local lab (image built from hack/ldap, Secret ldap-users created by hack/hub-up.sh).
+# Dex reads it through its LDAP connector: ldap://ldap.ldap.svc.cluster.local:389, base dc=capi,dc=lab.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ldap
+  namespace: ldap
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ldap }
+  template:
+    metadata:
+      labels: { app: ldap }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10389, runAsGroup: 10389, fsGroup: 10389, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ldap
+          image: capi-lab-ldap:latest
+          imagePullPolicy: Never
+          envFrom:
+            - secretRef: { name: ldap-users }
+          ports:
+            - { name: ldap, containerPort: 3389 }
+          readinessProbe:
+            tcpSocket: { port: ldap }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          volumeMounts:
+            - { name: data, mountPath: /ldap }
+      volumes:
+        - { name: data, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ldap
+  namespace: ldap
+spec:
+  selector: { app: ldap }
+  ports:
+    - { name: ldap, port: 389, targetPort: ldap }

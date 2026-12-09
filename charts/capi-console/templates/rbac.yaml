@@ -1,0 +1,107 @@
+# Secrets of the console's namespace: registered management clusters, built-in accounts, sessions, audit journal.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "capi-console.fullname" . }}
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "capi-console.fullname" . }}
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "capi-console.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "capi-console.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.manageInCluster.enabled }}
+---
+# The cluster of the console is also a management cluster ("in-cluster"): the rights of deploy/spoke-rbac.yaml.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "capi-console.fullname" . }}-manager
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["cluster.x-k8s.io", "controlplane.cluster.x-k8s.io", "infrastructure.cluster.x-k8s.io", "bootstrap.cluster.x-k8s.io", "addons.cluster.x-k8s.io", "ipam.cluster.x-k8s.io", "runtime.cluster.x-k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["clusterctl.cluster.x-k8s.io"]
+    resources: ["providers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events", "nodes", "pods", "namespaces"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations", "mutatingwebhookconfigurations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "capi-console.fullname" . }}-manager
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "capi-console.fullname" . }}-manager
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "capi-console.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.manageInCluster.etcdChecks }}
+---
+# etcd status: read-only etcdctl commands inside the etcd static pods (pods/exec in kube-system only).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "capi-console.fullname" . }}-etcd
+  namespace: kube-system
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "capi-console.fullname" . }}-etcd
+  namespace: kube-system
+  labels: {{- include "capi-console.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "capi-console.fullname" . }}-etcd
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "capi-console.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}

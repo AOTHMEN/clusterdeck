@@ -1,0 +1,5 @@
+# uid        first name  last name  groups (comma-separated)
+alice        Alice       Martin     team-dev
+bob          Bob         Durand     ops
+carol        Carol       Petit      capi-admins
+dave         Dave        Leroy      -
