@@ -1,4 +1,4 @@
-# Publishes a version when a tag vX.Y.Z is pushed: the image (amd64 + arm64) and the Helm chart in GitHub Container
+# Publishes a version when a tag vX.Y.Z (or vX.Y.Z-beta, a pre-release) is pushed: the image (amd64 + arm64) and the Helm chart in GitHub Container
 # Registry, both signed with cosign (keyless: the identity of this workflow), the image scanned by Trivy.
 #
 #   helm install capi-console oci://ghcr.io/<owner>/charts/capi-console --version X.Y.Z -n capi-console --create-namespace
@@ -56,6 +56,8 @@ jobs:
       - name: Chart
         run: |
           sed -i "s/^version: .*/version: ${VERSION}/; s/^appVersion: .*/appVersion: \"${VERSION}\"/; s#capi-console:[0-9][^ ]*#capi-console:${VERSION}#" charts/capi-console/Chart.yaml
+          # A tag like v0.2.0-beta is a pre-release: flag it for Artifact Hub
+          case "$VERSION" in *-*) sed -i 's/^annotations:$/annotations:\n  artifacthub.io\/prerelease: "true"/' charts/capi-console/Chart.yaml ;; esac
           helm lint --strict charts/capi-console
           helm package charts/capi-console
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
@@ -74,3 +76,4 @@ jobs:
         with:
           files: capi-console-${{ env.VERSION }}.tgz
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
