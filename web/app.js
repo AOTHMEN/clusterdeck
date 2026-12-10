@@ -1554,7 +1554,7 @@ async function drawPanel() {
 }
 
 // ---------------- cluster creation ----------------
-async function openCreate(mgmt) {
+async function openCreate(mgmt, preselect) {
   // The cluster is created on one management cluster: pick it first (its ClusterClasses are loaded).
   let spokes = [];
   try { spokes = await api('/api/managements'); } catch (e) { toast(e.message, true); }
@@ -1569,16 +1569,18 @@ async function openCreate(mgmt) {
   const classes = ccData.classes;
   const versions = state.clusters.filter((c) => c.management === mgmt).map((c) => c.version).filter(Boolean).sort();
   const defVersion = versions[versions.length - 1] || 'v1.34.0';
-  let mode = classes.length ? 'form' : 'yaml';
+  let mode = 'form';
 
   const body = `
     <div class="field" style="margin-bottom:14px"><label>Management cluster</label><select id="fMgmt">${spokes.map((sp) => `<option ${sp.name === mgmt ? 'selected' : ''} value="${esc(sp.name)}">${esc(sp.name)} — ${esc(HEALTH_LABEL[sp.status?.health] || '?')}</option>`).join('')}</select><div class="hint">The CAPI management cluster that will own the new cluster.</div></div>
     <div class="seg"><button data-mode="form">From a ClusterClass</button><button data-mode="yaml">YAML</button></div>
     <div id="cForm">
-      ${classes.length ? '' : '<div class="alert info">There is no ClusterClass on this management cluster. Use YAML mode (e.g. the output of <code>clusterctl generate cluster</code>).</div>'}
-      <div class="form">
+      ${ccData.topology && !ccData.topology.enabled ? `<div class="alert"><b>Clusters cannot be created from a ClusterClass here yet.</b> ${esc(ccData.topology.message)}<pre class="mono" style="white-space:pre-wrap;margin:6px 0 0">${esc((ccData.topology.fix || []).join('\n'))}</pre></div>` : ''}
+      ${classes.length ? '<div id="ccBack" hidden><button class="link" type="button" id="fCatalogBack">← Back to the form</button></div>' : ''}
+      <div class="cc-guide" id="ccCatalog" ${classes.length ? 'hidden' : ''}></div>
+      <div class="form" id="fForm" ${classes.length ? '' : 'hidden'}>
         <div class="field"><label>Cluster name</label><input id="fName" placeholder="my-cluster" pattern="[a-z0-9-]+"></div>
-        <div class="field"><label>ClusterClass</label><select id="fClass">${classes.map((c, i) => `<option value="${i}">${esc(c.namespace)}/${esc(c.name)}</option>`).join('')}</select><div class="hint" id="fClassHint"></div></div>
+        <div class="field"><label>ClusterClass</label><select id="fClass">${classes.map((c, i) => `<option value="${i}">${esc(c.namespace)}/${esc(c.name)}</option>`).join('')}</select><div class="hint" id="fClassHint"></div><button class="link" type="button" id="fAddClass" style="margin-top:6px;display:block;text-align:left">＋ Another infrastructure? Add a ClusterClass from the catalog (Docker, AWS…)</button></div>
         <div class="field"><label>Namespace</label><input id="fNs" value="${esc(classes[0]?.namespace || 'default')}"><div class="hint">Defaults to the ClusterClass namespace.</div></div>
         <div class="field"><label>Kubernetes version</label><input id="fVersion" value="${esc(defVersion)}" autocomplete="off"><div class="hint" id="fVersionHint"></div></div>
         <div class="field full" id="fVersionWarnBox"><div class="alert" id="fVersionWarn" hidden></div>${overrideHtml('fVersionOverride')}</div>
@@ -1596,7 +1598,7 @@ async function openCreate(mgmt) {
     { label: 'Cancel' },
     { label: 'Preview YAML', id: 'bPreview', action: () => { $('#fYaml').value = buildYaml(); setMode('yaml'); return false; } },
     { label: 'Dry run', id: 'bDry', action: async () => { const r = await api(`${mp(mgmt)}/apply`, { method: 'POST', body: { yaml: currentYaml(), dryRun: true } }); toast(r.message); return false; } },
-    { label: 'Create', cls: 'primary', action: async () => {
+    { label: 'Create', cls: 'primary', id: 'bCreate', action: async () => {
       const r = await api(`${mp(mgmt)}/apply`, { method: 'POST', body: { yaml: currentYaml() } });
       toast(r.message);
       location.hash = '#/clusters';
@@ -1692,6 +1694,9 @@ async function openCreate(mgmt) {
   $('#fName').addEventListener('input', loadProxy);
   $('#fClass').onchange = () => { resetForClass(); drawCni(); };
   $('#addWorker').onclick = () => { workers.push({ class: cls()?.workerClasses?.[0] || '', name: `md-${workers.length}`, replicas: 1 }); drawWorkers(); };
+  // Just installed from the catalog: preselected.
+  const picked = preselect ? classes.findIndex((c) => c.namespace === preselect.namespace && c.name === preselect.name) : -1;
+  if (picked >= 0) $('#fClass').value = String(picked);
   resetForClass();
   drawCni();
   // Versions of the ClusterClass's infrastructure (CAPD: node images that exist).
@@ -1768,12 +1773,136 @@ ${workers.length ? `    workers:\n      machineDeployments:\n${workers.map((w) =
     $$('.seg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
     $('#cForm').hidden = m !== 'form';
     $('#cYaml').hidden = m !== 'yaml';
-    $('#bPreview').hidden = m !== 'form';
+    // The catalog (no ClusterClass yet, or another one asked for) replaces the form: nothing to create from it.
+    const inCatalog = m === 'form' && !$('#ccCatalog').hidden;
+    $('#bPreview').hidden = m !== 'form' || inCatalog;
+    $('#bDry').hidden = $('#bCreate').hidden = inCatalog;
   }
+  const showCatalog = (on) => {
+    $('#ccCatalog').hidden = !on;
+    $('#fForm').hidden = on;
+    if ($('#ccBack')) $('#ccBack').hidden = !on;
+    $('#modal .modal').classList.toggle('wide', on);
+    setMode('form');
+    if (on) renderClassCatalog($('#ccCatalog'), mgmt, { intro: !classes.length, then: 'then this form shows it', onInstalled: (ns, name) => openCreate(mgmt, { namespace: ns, name }) });
+  };
+  $('#fAddClass').onclick = () => showCatalog(true);
+  if ($('#fCatalogBack')) $('#fCatalogBack').onclick = () => showCatalog(false);
   $$('.seg button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
   $('#fMgmt').onchange = (e) => openCreate(e.target.value);
   setMode(mode);
+  if (!classes.length) showCatalog(true);
 }
+
+// ---------------- ClusterClass catalog ----------------
+// A management cluster fresh from `clusterctl init` has providers but no ClusterClass: nothing to create a cluster from.
+// The catalog explains what a ClusterClass is, offers the ready-to-use ones that match the installed infrastructure
+// providers, says what to install first when one is missing, and installs the chosen one (admins of the environment).
+async function renderClassCatalog(el, mgmt, { onInstalled, intro = true, then = '' } = {}) {
+  el.innerHTML = '<div class="loading">Looking at the providers of this management cluster and their releases…</div>';
+  let cat;
+  try { cat = await api(`${mp(mgmt)}/clusterclass-catalog`); } catch (e) { el.innerHTML = `<div class="alert">${esc(e.message)}</div>`; return; }
+  const canInstall = allowed('admin', mgmt);
+  const cmds = {};
+  const pre = (id, lines) => { cmds[id] = lines.join('\n'); return `<div style="position:relative"><pre class="mono">${esc(cmds[id])}</pre><button class="btn sm" data-cc-copy="${id}" style="position:absolute;top:4px;right:4px">Copy</button></div>`; };
+  const card = (t) => {
+    const installed = t.installed.length ? `<span class="tag" title="A ClusterClass ${esc(t.name)} exists in these namespaces">installed in ${t.installed.map(esc).join(', ')}</span>` : '';
+    const state = (t.available ? '<span class="tag ok">Ready to install</span>' : '<span class="tag warn">Needs setup first</span>')
+      + (t.provider === 'docker' && t.available && t.source === 'builtin' ? ' <span class="tag">best for a first try</span>' : '')
+      + (t.source === 'release' ? ` <span class="tag" title="Read from the GitHub release of the provider">published by ${esc(providerName(t.provider))} ${esc(t.version)}</span>` : '');
+    let body = '';
+    if (!t.available) {
+      body = `<div class="sub">What is missing</div><p style="color:var(--text)">${esc(t.reason)}</p>
+        <div class="sub">Run with a kubeconfig of ${esc(mgmt)}, then come back here</div>${pre(`fix-${t.id}`, t.fix || [])}`;
+    } else {
+      if (t.before?.length) body += `<div class="sub">Before your first cluster</div><ul>${t.before.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`;
+      body += canInstall
+        ? `<div class="sub">Namespace of your clusters</div>
+           <div class="cc-install"><input data-cc-ns="${esc(t.id)}" value="${esc(t.installed.includes('default') ? '' : 'default')}" placeholder="namespace" title="The ClusterClass is installed in this namespace; the clusters created from it live there too (created if needed)">
+           <button class="btn primary" data-cc-install="${esc(t.id)}">${t.source === 'release' ? 'Review and install' : `Install ${esc(t.name)}`}</button></div>
+           <div class="hint">Created if it does not exist. Keep <b>default</b> if you are not sure.</div>
+           <div data-cc-review="${esc(t.id)}"></div>`
+        : '<p>Ask an administrator of this environment to install it: you need the admin role on this management cluster.</p>';
+    }
+    if (t.source === 'builtin' && !t.tested) body += '<p>Validated offline; not tested end to end on a real account yet.</p>';
+    if (t.source === 'release') body += '<p>Maintained by the provider, not tested by ClusterDeck: read its documentation for the prerequisites (accounts, images, networks).</p>';
+    return `<div class="cc-card ${t.available ? 'ok' : ''}">
+      <h4>${esc(t.title)} ${state} ${installed}</h4>
+      <p>${esc(t.description)}</p>
+      ${body}
+      ${t.docs ? `<a href="${esc(t.docs)}" target="_blank" rel="noopener" style="font-size:12.5px">${t.source === 'release' ? 'Release and documentation' : 'Documentation'} ↗</a>` : ''}
+    </div>`;
+  };
+  // Entries of the installed providers first (built-in, then published), the others only say what to install.
+  const rank = (t) => (cat.infraProviders.includes(t.provider) ? 0 : 2) + (t.source === 'release' ? 1 : 0);
+  const templates = [...cat.templates].sort((a, b) => rank(a) - rank(b));
+  const noInfra = !cat.infraProviders.length;
+  const topo = cat.topology || { enabled: true };
+  el.innerHTML = `
+    ${intro ? '' : `<p class="lead">Add a ClusterClass to <b>${esc(mgmt)}</b>: the ones matching its infrastructure providers install with one click, the others say what to install first.</p>`}
+    ${intro ? `<p class="lead">A <b>ClusterClass</b> is the blueprint of your clusters: where their machines run (Docker, AWS…), how the control plane and the workers are built, and the options offered when you create one. Cluster API creates clusters from a ClusterClass, and <b>${esc(mgmt)}</b> has none yet. Install a ready-to-use one below: it takes a few seconds${then ? `, ${then}` : ''}.</p>
+    <div class="cc-steps"><span class="on"><b>1</b>Install a ClusterClass</span>→<span><b>2</b>Describe your cluster</span>→<span><b>3</b>Create it: ClusterDeck follows its progress</span></div>` : ''}
+    ${topo.enabled ? '' : `<div class="alert"><b>ClusterClasses are turned off.</b> ${esc(topo.message)}${pre('topology', topo.fix || [])}</div>`}
+    ${noInfra ? `<div class="alert">No infrastructure provider is installed on <b>${esc(mgmt)}</b> with <code>clusterctl</code>, so Cluster API cannot create machines yet. Install one with <code>clusterctl</code> and a kubeconfig of this management cluster. To try ClusterDeck on a laptop (a kind cluster with the Docker socket mounted, see the <a href="https://cluster-api.sigs.k8s.io/user/quick-start" target="_blank" rel="noopener">Cluster API quick start</a>):${pre('init-docker', ['clusterctl init --infrastructure docker --addon helm'])}</div>`
+      : `<p class="muted" style="margin:0 0 10px">Infrastructure provider${cat.infraProviders.length > 1 ? 's' : ''} on ${esc(mgmt)}: ${cat.infraProviders.map((p) => `<span class="tag">${esc(p)}</span>`).join(' ')}</p>`}
+    ${!cat.helmAddons && !noInfra ? `<div class="alert info">Recommended: install the Cluster API Add-on Provider for Helm too, so ClusterDeck installs the network plugin (Calico or Cilium) of each new cluster for you. Without a network plugin the nodes stay <b>NotReady</b>.${pre('init-helm', ['clusterctl init --addon helm'])}</div>` : ''}
+    <div class="cc-cards">${templates.map(card).join('')}</div>
+    ${cat.errors?.length ? `<p class="muted" style="margin:10px 0 0;font-size:12.5px">Not shown: ${cat.errors.map(esc).join('; ')}.</p>` : ''}
+    ${cat.otherProviders?.length ? `<details class="cc-others" ${noInfra ? 'open' : ''}>
+      <summary>Other infrastructures (${cat.otherProviders.length}): install their provider, and their ClusterClasses appear here</summary>
+      <p class="muted" style="margin:8px 0;font-size:12.5px">Run the command with a kubeconfig of ${esc(mgmt)}. Most providers need credentials or settings first (environment variables): see <a href="https://cluster-api.sigs.k8s.io/user/quick-start#initialization-for-common-providers" target="_blank" rel="noopener">the Cluster API quick start</a> and the documentation of the provider. Then reopen this catalog: the ClusterClasses the provider publishes with its release are offered.</p>
+      <div class="cc-other-list">${cat.otherProviders.map((o) => `<div class="cc-other">
+        <b>${esc(o.title)}</b>
+        <div style="position:relative"><code class="mono">${esc(o.init)}</code><button class="btn sm" data-cc-copy="other-${esc(o.name)}">Copy</button></div>
+        <a href="https://github.com/${esc(o.repo)}#readme" target="_blank" rel="noopener">Documentation ↗</a>
+      </div>`).join('')}</div>
+    </details>` : ''}
+    <p class="muted" style="margin:12px 0 0;font-size:12.5px">Have your own ClusterClass? Apply it on ${esc(mgmt)} with <code>kubectl apply</code> (or the YAML mode of the creation form): ClusterDeck offers it as soon as it exists.</p>`;
+  (cat.otherProviders || []).forEach((o) => { cmds[`other-${o.name}`] = o.init; });
+  const wireCopy = () => $$('[data-cc-copy]', el).forEach((b) => (b.onclick = () => navigator.clipboard.writeText(cmds[b.dataset.ccCopy]).then(() => toast('Command copied'))));
+  wireCopy();
+  const install = async (t, ns, variables, btn) => {
+    btn.disabled = true; const label = btn.textContent; btn.textContent = 'Installing…';
+    try {
+      const r = await api(`${mp(mgmt)}/clusterclass-catalog/${enc(t.id)}/install`, { method: 'POST', body: { namespace: ns, variables } });
+      toast(r.message.split('\n')[0]);
+      onInstalled?.(r.namespace || ns, r.clusterClass || t.name);
+    } catch (e) {
+      toast(e.message, true);
+      btn.disabled = false; btn.textContent = label;
+    }
+  };
+  // A file published by a provider: its variables and objects are shown first, then installed with the values.
+  const review = async (t, ns, box, btn) => {
+    box.innerHTML = '<div class="loading">Reading the file of the release…</div>';
+    let p;
+    try { p = await api(`${mp(mgmt)}/clusterclass-catalog/${enc(t.id)}/preview?namespace=${enc(ns)}`); } catch (e) { box.innerHTML = `<div class="alert">${esc(e.message)}</div>`; return; }
+    const objs = `<div class="sub">It creates</div><ul>${p.objects.map((o) => `<li>${esc(o.kind)} <b>${esc(o.name)}</b>${!o.managed ? ' <span class="tag warn">outside Cluster API</span>' : !o.served ? ' <span class="tag warn">type unknown here</span>' : ''}</li>`).join('')}</ul>`;
+    if (p.problem) {
+      box.innerHTML = `${objs}<div class="alert" style="margin:6px 0 0">${esc(p.problem)}</div>${p.command ? `<div class="sub">Instead, with an administrator's kubeconfig</div>${pre(`cmd-${t.id}`, [p.command])}` : ''}`;
+      wireCopy();
+      return;
+    }
+    box.innerHTML = `${objs}
+      ${p.variables.length ? `<div class="sub">Variables of the file</div><div class="cc-vars">${p.variables.map((v) => `<label title="${esc(v.name)}"><span>${esc(v.name)}${v.required ? ' <b style="color:var(--degraded)">*</b>' : ''}</span><input data-cc-var="${esc(v.name)}" value="${esc(v.default || '')}" placeholder="${v.required ? 'required' : 'empty'}"></label>`).join('')}</div>
+        <div class="hint">Like <code>clusterctl generate</code>: each \${VARIABLE} of the file gets this value (NAMESPACE is the namespace above). Variables only used by the Cluster of a cluster template can stay empty.</div>` : ''}
+      <div class="cc-install" style="margin-top:6px"><button class="btn primary" data-cc-go>Install in ${esc(ns)}</button></div>`;
+    $('[data-cc-go]', box).onclick = (ev) => {
+      const variables = {};
+      $$('[data-cc-var]', box).forEach((i) => { variables[i.dataset.ccVar] = i.value.trim(); });
+      install(t, ns, variables, ev.target);
+    };
+    btn.textContent = 'Review again';
+  };
+  $$('[data-cc-install]', el).forEach((b) => (b.onclick = () => {
+    const t = cat.templates.find((x) => x.id === b.dataset.ccInstall);
+    const ns = ($(`[data-cc-ns="${CSS.escape(t.id)}"]`, el).value || '').trim() || 'default';
+    if (t.source === 'release') review(t, ns, $(`[data-cc-review="${CSS.escape(t.id)}"]`, el), b);
+    else install(t, ns, {}, b);
+  }));
+}
+const PROVIDER_NAMES = { docker: 'Docker', aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud', vsphere: 'vSphere', openstack: 'OpenStack' };
+function providerName(p) { return PROVIDER_NAMES[p] || p; }
 
 // ---------------- hub: management clusters ----------------
 const TYPE_LABEL = { CoreProvider: 'Core', BootstrapProvider: 'Bootstrap', ControlPlaneProvider: 'Control plane', InfrastructureProvider: 'Infrastructure', IPAMProvider: 'IPAM', AddonProvider: 'Add-on', RuntimeExtensionProvider: 'Runtime extension' };
@@ -2008,6 +2137,10 @@ async function loadManagementDetail(name) {
   $('#mUnregister').onclick = () => confirmUnregister(name);
   if (state.mTab === 'providers') loadProviderUpdates(name);
   $('#mEnv').onclick = () => openSetEnv(name, m.env);
+  // ClusterClasses: the catalog right away when there is none, on demand otherwise.
+  const classCatalog = () => renderClassCatalog($('#mClassCatalog'), name, { intro: !$('#mAddClass'), then: 'then <b>＋ Create a cluster here</b> offers it', onInstalled: () => loadManagementDetail(name) });
+  if ($('#mClassCatalog') && !$('#mClassCatalog').hidden) classCatalog();
+  if ($('#mAddClass')) $('#mAddClass').onclick = () => { $('#mClassCatalog').hidden = false; $('#mAddClass').hidden = true; classCatalog(); };
   if ($('#mRotate')) $('#mRotate').onclick = async (ev) => {
     ev.target.disabled = true;
     try { const r = await api(`/api/managements/${enc(name)}/rotate`, { method: 'POST' }); toast(r.message); loadManagementDetail(name); }
@@ -2038,10 +2171,11 @@ function tabOverview(m, cc) {
           ${d.pods.map((p) => `<div class="pod"><span class="pname" title="${esc(p.name)}">${esc(p.name)}</span>${p.leader ? leaderTag : ''}<span>${esc(p.ready)}</span><span>${p.restarts} restarts</span>${p.reason ? `<span class="reason">${esc(p.reason)}</span>` : ''}<span>${age(p.created)}</span>${logsBtn(c.namespace, p.name)}</div>`).join('')}
         </div>`).join('')}
       </div>`).join('')}</div>` : '<div class="empty">No components found</div>'}
-    <h3 class="section">ClusterClasses</h3>
+    <h3 class="section">ClusterClasses ${cc && cc.classes.length ? '<button class="btn sm" data-need="admin" id="mAddClass" style="margin-left:8px;text-transform:none;letter-spacing:0">＋ Add from the catalog</button>' : ''}</h3>
     ${cc && cc.classes.length ? `<table class="grid"><thead><tr><th>Name</th><th>Namespace</th><th>Worker classes</th><th>Variables</th></tr></thead><tbody>
       ${cc.classes.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.namespace)}</td><td>${c.workerClasses.map((w) => `<span class="tag">${esc(w)}</span>`).join(' ')}</td><td>${c.variables.map((v) => `<span class="tag">${esc(v.name)}${v.required ? '*' : ''}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty">No ClusterClass</div>'}
+      : ''}
+    <div class="cc-guide" id="mClassCatalog" ${cc && cc.classes.length ? 'hidden' : ''}></div>
     <h3 class="section">Nodes</h3>
     ${m.nodes.length ? `<table class="grid"><thead><tr><th>Node</th><th>Status</th><th>Roles</th><th>Version</th><th>Internal IP</th><th>CPU / Memory</th><th>OS / Runtime</th><th>Age</th></tr></thead><tbody>
       ${m.nodes.map((n) => `<tr><td><b>${esc(n.name)}</b></td><td>${healthBadge(n.ready ? 'Healthy' : 'Degraded')}</td><td>${esc(n.roles)}</td><td>${esc(n.version)}</td><td class="mono">${esc(n.ip || '')}</td><td title="${esc(`${n.cpu} CPU, ${n.memory}`)}">${esc(fmtCpu(n.cpu))} · ${esc(fmtMem(n.memory))}</td><td class="muted">${esc(n.os)}<br>${esc(n.runtime)}</td><td>${age(n.created)}</td></tr>`).join('')}

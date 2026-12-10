@@ -56,6 +56,8 @@ type Client interface {
 	// EtcdSnapshot streams a snapshot of the etcd of a workload cluster (kubeadm, stacked etcd) to w.
 	EtcdSnapshot(ctx context.Context, namespace, name string, w io.Writer) (*SnapshotInfo, error)
 	Management(ctx context.Context) (*Management, error)
+	// ControllerArgs: the arguments of the first container of a Deployment (feature gates of a provider).
+	ControllerArgs(ctx context.Context, namespace, name string) ([]string, error)
 	Logs(ctx context.Context, req LogRequest) (*Logs, error)
 }
 
@@ -220,6 +222,8 @@ type ClusterClasses struct {
 	CNIs []CNIOption `json:"cnis"`
 	// HelmAddons: the Cluster API Add-on Provider for Helm is installed (CNIs of the catalog, any version).
 	HelmAddons bool `json:"helmAddons"`
+	// Topology: whether Cluster API creates clusters from a ClusterClass (feature gate ClusterTopology).
+	Topology *TopologyCheck `json:"topology,omitempty"`
 }
 
 // CNIOption is a network plugin the platform team offers, as a ClusterResourceSet labelled

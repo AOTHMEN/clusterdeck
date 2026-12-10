@@ -109,6 +109,15 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# OpenShift: leaves the UID and GID to the restricted-v2 SCC (no fixed runAsUser / runAsGroup) and exposes the
+# console with a Route (HTTPS, edge termination). Leave ingress.enabled false.
+openshift:
+  enabled: false
+  route:
+    enabled: true
+    host: ""          # empty: the router generates one (clusterdeck-<namespace>.apps.<cluster domain>)
+    annotations: {}
+
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532

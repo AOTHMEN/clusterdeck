@@ -413,3 +413,33 @@ label.check { display:flex; align-items:center; gap:6px; font-size:12.5px; color
 .nd-custom input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font: 12.5px "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
 .nd-custom input::placeholder { color: #4f7383; }
 .shbody.nd-out { height: 380px; border-radius: 0 0 6px 6px; }
+
+/* --- ClusterClass catalog (a management cluster without ClusterClass) --- */
+.cc-guide .lead { margin: 0 0 12px; line-height: 1.5; }
+.cc-steps { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.cc-steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--text); font-size: 11.5px; margin-right: 5px; }
+.cc-steps .on { color: var(--text); font-weight: 600; }
+.cc-steps .on b { background: var(--accent); color: #fff; }
+.cc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-items: start; }
+.cc-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; border-top: 4px solid var(--unknown); }
+.cc-card.ok { border-top-color: var(--healthy); }
+.cc-card h4 { margin: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cc-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.cc-card .tag.ok { background: #e6f8f2; color: #0d7a5c; border-color: #b6ead9; }
+.cc-card .tag.warn { background: #fff7df; color: #8a6a00; border-color: #f3dd94; }
+.cc-card ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text); }
+.cc-card pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 64px 8px 10px; white-space: pre-wrap; word-break: break-all; }
+.cc-card .cc-install { display: flex; gap: 6px; align-items: center; }
+.cc-card .cc-install input { flex: 1 1 0; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.cc-card .hint { font-size: 11.5px; color: var(--muted); }
+.cc-card .sub { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 2px; }
+#mClassCatalog { margin-top: 12px; }
+.cc-vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 10px; }
+.cc-vars label { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+.cc-vars input { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; font-size: 12.5px; }
+.cc-others { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.cc-others summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.cc-other-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.cc-other { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+.cc-other code { display: block; background: var(--bg); border-radius: var(--radius); padding: 5px 52px 5px 8px; font-size: 11.5px; overflow-wrap: anywhere; }
+.cc-other .btn.sm { position: absolute; top: 1px; right: 1px; padding: 2px 6px; }

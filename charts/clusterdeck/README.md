@@ -19,7 +19,9 @@ Web console for [Cluster API](https://cluster-api.sigs.k8s.io): every management
 ## Install
 
 ```sh
-helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
+# Only pre-releases (0.1.0-beta.N) are published for now: --devel picks the latest one.
+# Pin a version with --version instead (see the releases).
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
   --namespace capi-dashboard --create-namespace
 helm test clusterdeck -n capi-dashboard
 ```
@@ -33,6 +35,23 @@ kubectl -n capi-dashboard get secret capi-dashboard-initial-admin -o jsonpath='{
 
 User `admin`, with that password. Change it after signing in: the Secret is then deleted.
 
+**First cluster.** A management cluster fresh from `clusterctl init` has no ClusterClass: *Create a cluster* then offers ready-to-use ones (Docker for a first try, AWS EC2) matched to the installed providers, installed with one click. To try it all on a laptop, with [kind](https://kind.sigs.k8s.io/):
+
+```sh
+cat <<EOF | kind create cluster --name capi --config -
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:   # the Docker provider creates the nodes of the clusters as containers
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
+EOF
+CLUSTER_TOPOLOGY=true clusterctl init --infrastructure docker --addon helm --wait-providers
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
+  --namespace capi-dashboard --create-namespace --set manageInCluster.enabled=true --wait
+```
+
 ## Where to install it
 
 | | Values | Management clusters |
@@ -41,6 +60,21 @@ User `admin`, with that password. Change it after signing in: the Secret is then
 | **Inside a Cluster API management cluster** | `manageInCluster.enabled=true` | that cluster is managed at once as `in-cluster`; others can still be registered |
 
 A separate hub keeps working, and alerting, when a management cluster goes down.
+
+## OpenShift
+
+OpenShift can be a Cluster API management cluster like any other, **when Cluster API is installed with `clusterctl init`** (in its own namespaces). Install with `openshift.enabled=true`: the pods get their UID from the `restricted-v2` SCC (no fixed `runAsUser`, refused otherwise) and a Route exposes the console over HTTPS.
+
+```sh
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
+  --namespace capi-dashboard --create-namespace \
+  --set openshift.enabled=true --set manageInCluster.enabled=true
+oc -n capi-dashboard get route clusterdeck -o jsonpath='{.spec.host}'   # then https://<host>
+```
+
+The **Cluster API built into OpenShift** (namespace `openshift-cluster-api`, Red Hat ACM / MCE) manages the machines of the OpenShift cluster itself, through Red Hat's operators: it is not a `clusterctl` management cluster, and ClusterDeck must not create clusters there. The ClusterClass catalog says so: it finds no infrastructure provider installed with `clusterctl`.
+
+Not tested on a real OpenShift cluster yet (the random UID and the read-only file system are): feedback welcome in the issues.
 
 ## Examples
 
@@ -97,6 +131,7 @@ auth:
 | `manageInCluster.etcdChecks` | `true` | Allow etcd checks there (pods/exec in kube-system) |
 | `nodeDebug.image` / `nodeDebug.namespace` | `busybox:1.37` / `kube-system` | Pod used by Node debug on workload clusters |
 | `ingress.enabled` | `false` | Expose the console; always over HTTPS |
+| `openshift.enabled` | `false` | OpenShift: UID from the SCC, and a Route (`openshift.route.host`, empty: generated) |
 | `ingress.host` | `capi.example.com` | Host name |
 | `ingress.tls.secretName` | `clusterdeck-tls` | TLS Secret (or created by cert-manager) |
 | `service.type` / `service.port` | `ClusterIP` / `80` | Service |

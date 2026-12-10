@@ -1,0 +1,354 @@
+# ClusterClass "aws-quick-start": Kubernetes clusters on AWS EC2 (Cluster API Provider AWS, CAPA), kubeadm control plane.
+#
+# Apply it on a management cluster where CAPA is installed (clusterctl init --infrastructure aws), in the namespace
+# where the clusters will be created (here: default). The "New cluster" form of ClusterDeck then offers it, with
+# its variables: region, VPC (new or existing), subnets, instance types, availability zones, AMI, API load balancer.
+#
+# The nodes run with the external AWS cloud controller manager (cloud-provider: external): it is installed in each
+# new cluster by aws-ccm.yaml (a HelmChartProxy of the Cluster API Add-on Provider for Helm), selected by the label
+# capi-dashboard.io/cloud-provider=aws that the console puts on the clusters of this class (annotation below).
+#
+# Requirements on the AWS account (once): clusterawsadm bootstrap iam create-cloudformation-stack (IAM roles and
+# the instance profiles named below), an EC2 key pair in each region used (variable sshKeyName).
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: ClusterClass
+metadata:
+  name: aws-quick-start
+  namespace: default
+  annotations:
+    capi-dashboard.io/cluster-labels: capi-dashboard.io/cloud-provider=aws
+    capi-dashboard.io/description: Kubernetes on AWS EC2 (CAPA), kubeadm control plane behind a load balancer, AWS cloud controller manager.
+spec:
+  controlPlane:
+    ref:
+      apiVersion: controlplane.cluster.x-k8s.io/v1beta1
+      kind: KubeadmControlPlaneTemplate
+      name: aws-quick-start-control-plane
+    machineInfrastructure:
+      ref:
+        apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+        kind: AWSMachineTemplate
+        name: aws-quick-start-control-plane
+  infrastructure:
+    ref:
+      apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+      kind: AWSClusterTemplate
+      name: aws-quick-start
+  workers:
+    machineDeployments:
+      - class: default-worker
+        template:
+          bootstrap:
+            ref:
+              apiVersion: bootstrap.cluster.x-k8s.io/v1beta1
+              kind: KubeadmConfigTemplate
+              name: aws-quick-start-worker
+          infrastructure:
+            ref:
+              apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+              kind: AWSMachineTemplate
+              name: aws-quick-start-worker
+
+  variables:
+    - name: region
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: eu-west-3
+          description: "AWS region of the cluster, e.g. eu-west-3 (Paris), eu-west-1 (Ireland), eu-central-1 (Frankfurt), us-east-1. The key pair and the AMI must exist in it."
+    - name: sshKeyName
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: default
+          description: "Name of an EC2 key pair of the region, for SSH to the machines (aws ec2 create-key-pair --key-name default)."
+    - name: controlPlaneMachineType
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: t3.large
+          description: "EC2 instance type of the control plane machines (2 vCPU and 4 GiB at least: t3.large, m6i.large…)."
+    - name: workerMachineType
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: t3.large
+          description: "EC2 instance type of the workers."
+    - name: rootVolumeSize
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: integer
+          default: 40
+          minimum: 8
+          description: "Size of the root disk of each machine, in GiB (images, container logs, etcd on the control plane)."
+    - name: availabilityZones
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 6
+          description: "New VPC only: number of availability zones used, one NAT gateway each (about 35 USD a month each). 1 for a test, 3 for production."
+    - name: vpcCidr
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: 10.0.0.0/16
+          description: "New VPC only: its IP range. It must not overlap the pod and service ranges of the cluster."
+    - name: existingVpcId
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: ""
+          description: "Empty: CAPA creates a VPC for the cluster (subnets, Internet and NAT gateways), deleted with it. Or the ID of an existing VPC (vpc-…): CAPA then only creates the machines, security groups and load balancer, and never touches the VPC."
+    - name: existingSubnetIds
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: array
+          default: []
+          items:
+            type: string
+          description: 'Existing VPC only: its subnets, as JSON, e.g. ["subnet-0priv…", "subnet-0pub…"]: private subnets (with a route to a NAT gateway) for the machines, public ones for an internet-facing API load balancer.'
+    - name: apiLoadBalancerScheme
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: internet-facing
+          enum: [internet-facing, internal]
+          description: "internet-facing: the API server is reachable from the Internet (the console can reach it from anywhere). internal: only from the VPC and the networks connected to it (VPN, peering, Direct Connect): the console must run there."
+    - name: amiId
+      required: true
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: ""
+          description: "Empty: CAPA looks up its published AMI for the Kubernetes version in the region (clusterawsadm ami list --kubernetes-version v1.x.y --region …). Or the ID of your own AMI (ami-…, built with image-builder for this version)."
+
+  patches:
+    # ---- the cluster: region, key, VPC, load balancer ----
+    - name: cluster
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSClusterTemplate
+            matchResources:
+              infrastructureCluster: true
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/region
+              valueFrom:
+                variable: region
+            - op: add
+              path: /spec/template/spec/sshKeyName
+              valueFrom:
+                variable: sshKeyName
+            - op: add
+              path: /spec/template/spec/controlPlaneLoadBalancer/scheme
+              valueFrom:
+                variable: apiLoadBalancerScheme
+    - name: new-vpc
+      enabledIf: '{{ if not .existingVpcId }}true{{ end }}'
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSClusterTemplate
+            matchResources:
+              infrastructureCluster: true
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/network/vpc/cidrBlock
+              valueFrom:
+                variable: vpcCidr
+            - op: add
+              path: /spec/template/spec/network/vpc/availabilityZoneUsageLimit
+              valueFrom:
+                variable: availabilityZones
+    - name: existing-vpc
+      enabledIf: '{{ if .existingVpcId }}true{{ end }}'
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSClusterTemplate
+            matchResources:
+              infrastructureCluster: true
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/network/vpc/id
+              valueFrom:
+                variable: existingVpcId
+            - op: add
+              path: /spec/template/spec/network/subnets
+              valueFrom:
+                template: |
+                  {{- range .existingSubnetIds }}
+                  - id: {{ . }}
+                  {{- end }}
+    # ---- the machines: instance types, key, disk, AMI ----
+    - name: control-plane-machines
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSMachineTemplate
+            matchResources:
+              controlPlane: true
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/instanceType
+              valueFrom:
+                variable: controlPlaneMachineType
+            - op: add
+              path: /spec/template/spec/sshKeyName
+              valueFrom:
+                variable: sshKeyName
+            - op: add
+              path: /spec/template/spec/rootVolume/size
+              valueFrom:
+                variable: rootVolumeSize
+    - name: worker-machines
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSMachineTemplate
+            matchResources:
+              machineDeploymentClass:
+                names: [default-worker]
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/instanceType
+              valueFrom:
+                variable: workerMachineType
+            - op: add
+              path: /spec/template/spec/sshKeyName
+              valueFrom:
+                variable: sshKeyName
+            - op: add
+              path: /spec/template/spec/rootVolume/size
+              valueFrom:
+                variable: rootVolumeSize
+    - name: custom-ami
+      enabledIf: '{{ if .amiId }}true{{ end }}'
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+            kind: AWSMachineTemplate
+            matchResources:
+              controlPlane: true
+              machineDeploymentClass:
+                names: [default-worker]
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/ami
+              valueFrom:
+                template: |
+                  id: {{ .amiId }}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: AWSClusterTemplate
+metadata:
+  name: aws-quick-start
+  namespace: default
+spec:
+  template:
+    spec:
+      region: eu-west-3 # set by the variable "region"
+      controlPlaneLoadBalancer:
+        loadBalancerType: nlb
+        scheme: internet-facing # set by the variable "apiLoadBalancerScheme"
+      network:
+        vpc: {}
+        # Traffic of the pod network between the nodes (it replaces the default rules of CAPA, which only cover
+        # Calico in BGP / IP-in-IP mode): Calico VXLAN (the console installs Calico in VXLAN mode), BGP and IP-in-IP,
+        # Cilium VXLAN and health checks.
+        cni:
+          cniIngressRules:
+            - description: calico vxlan
+              protocol: udp
+              fromPort: 4789
+              toPort: 4789
+            - description: calico bgp
+              protocol: tcp
+              fromPort: 179
+              toPort: 179
+            - description: calico ip-in-ip
+              protocol: "4"
+              fromPort: -1
+              toPort: 65535
+            - description: cilium vxlan
+              protocol: udp
+              fromPort: 8472
+              toPort: 8472
+            - description: cilium health
+              protocol: tcp
+              fromPort: 4240
+              toPort: 4240
+---
+apiVersion: controlplane.cluster.x-k8s.io/v1beta1
+kind: KubeadmControlPlaneTemplate
+metadata:
+  name: aws-quick-start-control-plane
+  namespace: default
+spec:
+  template:
+    spec:
+      kubeadmConfigSpec:
+        # The node is named after the private DNS name of the instance, as the AWS cloud controller manager expects.
+        initConfiguration:
+          nodeRegistration:
+            name: '{{ ds.meta_data.local_hostname }}'
+            kubeletExtraArgs:
+              cloud-provider: external
+        joinConfiguration:
+          nodeRegistration:
+            name: '{{ ds.meta_data.local_hostname }}'
+            kubeletExtraArgs:
+              cloud-provider: external
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: AWSMachineTemplate
+metadata:
+  name: aws-quick-start-control-plane
+  namespace: default
+spec:
+  template:
+    spec:
+      instanceType: t3.large # set by the variable "controlPlaneMachineType"
+      iamInstanceProfile: control-plane.cluster-api-provider-aws.sigs.k8s.io
+      rootVolume:
+        size: 40
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: AWSMachineTemplate
+metadata:
+  name: aws-quick-start-worker
+  namespace: default
+spec:
+  template:
+    spec:
+      instanceType: t3.large # set by the variable "workerMachineType"
+      iamInstanceProfile: nodes.cluster-api-provider-aws.sigs.k8s.io
+      rootVolume:
+        size: 40
+---
+apiVersion: bootstrap.cluster.x-k8s.io/v1beta1
+kind: KubeadmConfigTemplate
+metadata:
+  name: aws-quick-start-worker
+  namespace: default
+spec:
+  template:
+    spec:
+      joinConfiguration:
+        nodeRegistration:
+          name: '{{ ds.meta_data.local_hostname }}'
+          kubeletExtraArgs:
+            cloud-provider: external

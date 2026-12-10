@@ -42,6 +42,8 @@ jobs:
           helm template t charts/clusterdeck --set manageInCluster.enabled=true --set ingress.enabled=true \
             --set backup.persistence.enabled=true --set sso.enabled=true --set sso.issuer=https://idp.example.com \
             --set sso.clientID=console --set sso.existingSecret=sso | ~/go/bin/kubeconform -strict -summary -
+          # OpenShift: the Route has no schema in kubeconform's catalog
+          helm template t charts/clusterdeck --set openshift.enabled=true | ~/go/bin/kubeconform -strict -summary -ignore-missing-schemas -
 
   install:
     runs-on: ubuntu-latest

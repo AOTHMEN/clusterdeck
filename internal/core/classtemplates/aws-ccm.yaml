@@ -1,0 +1,47 @@
+# The AWS cloud controller manager in every cluster of the ClusterClass aws-quick-start (the console labels them
+# capi-dashboard.io/cloud-provider=aws). Without it, the nodes keep the taint node.cloudprovider.kubernetes.io/uninitialized
+# and no application pod starts. It names the nodes after their instance, sets their providerID (Cluster API matches
+# the Machines with it) and creates the load balancers of the Services of type LoadBalancer.
+#
+# Installed by the Cluster API Add-on Provider for Helm (clusterctl init --addon helm), in the namespace of the
+# clusters (a HelmChartProxy only selects the clusters of its own namespace). It runs on the control plane, whose
+# instance profile (created by clusterawsadm) has the AWS permissions it needs.
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: aws-cloud-controller-manager
+  namespace: default
+spec:
+  clusterSelector:
+    matchLabels:
+      capi-dashboard.io/cloud-provider: aws
+  repoURL: https://kubernetes.github.io/cloud-provider-aws
+  chartName: aws-cloud-controller-manager
+  releaseName: aws-cloud-controller-manager
+  namespace: kube-system
+  # The image follows the minor version of the cluster: the latest release of the cloud controller manager for each
+  # Kubernetes minor (registry.k8s.io/provider-aws/cloud-controller-manager, December 2026); a newer minor gets the
+  # chart's default image until it is added here.
+  # Host network: it starts before the CNI, and tolerates the nodes that are not ready nor initialised yet.
+  valuesTemplate: |
+    {{- $tags := dict "1.30" "v1.30.10" "1.31" "v1.31.9" "1.32" "v1.32.8" "1.33" "v1.33.4" "1.34" "v1.34.4" "1.35" "v1.35.3" "1.36" "v1.36.2" "1.37" "v1.37.1" }}
+    {{- $v := semver .Cluster.spec.topology.version }}
+    {{- $tag := get $tags (printf "%d.%d" $v.Major $v.Minor) }}
+    {{- if $tag }}
+    image:
+      tag: {{ $tag }}
+    {{- end }}
+    hostNetworking: true
+    args:
+      - --v=2
+      - --cloud-provider=aws
+      - --use-service-account-credentials=true
+      - --configure-cloud-routes=false
+    tolerations:
+      - key: node.cloudprovider.kubernetes.io/uninitialized
+        value: "true"
+        effect: NoSchedule
+      - key: node-role.kubernetes.io/control-plane
+        effect: NoSchedule
+      - key: node.kubernetes.io/not-ready
+        effect: NoSchedule

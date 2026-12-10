@@ -22,7 +22,7 @@ RUN v=k8s.io/component-base/version cv=k8s.io/client-go/pkg/version \
     -X $cv.gitVersion=${KUBECTL_VERSION} -X $cv.gitTreeState=clean" .
 
 # Minimal image: a single static binary with the web UI embedded, and kubectl.
-FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /out/capi-dashboard /capi-dashboard
 COPY --from=kubectl /kubectl /usr/local/bin/kubectl
 ENV HOST=0.0.0.0 PORT=8080 KUBECTL=/usr/local/bin/kubectl

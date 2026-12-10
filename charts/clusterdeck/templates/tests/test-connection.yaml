@@ -10,7 +10,9 @@ spec:
   restartPolicy: Never
   securityContext:
     runAsNonRoot: true
+    {{- if not (include "clusterdeck.openshift" .) }}
     runAsUser: 65532
+    {{- end }}
     seccompProfile:
       type: RuntimeDefault
   containers:

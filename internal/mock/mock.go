@@ -725,6 +725,19 @@ func (m *Mock) Apply(_ context.Context, obj *U, dryRun bool) error {
 		}
 		return nil
 	}
+	if obj.GetKind() == "ClusterClass" && group(obj) == core.CAPIGroup {
+		// The catalog of ClusterClasses: the class is kept (its templates are not needed in demo mode).
+		if !dryRun {
+			m.mu.Lock()
+			if m.find("ClusterClass", obj.GetNamespace(), obj.GetName()) == nil {
+				o := m.newObj(capiAV, "ClusterClass", obj.GetNamespace(), obj.GetName(), "")
+				o.Object["spec"] = obj.Object["spec"]
+				o.SetAnnotations(obj.GetAnnotations())
+			}
+			m.mu.Unlock()
+		}
+		return nil
+	}
 	if obj.GetKind() != "Cluster" {
 		return nil // demo: only Cluster objects are simulated
 	}
@@ -1017,7 +1030,7 @@ func (m *Mock) Create(ctx context.Context, obj *U) error { return m.Apply(ctx, o
 // Serves: the simulated management clusters have Cluster API and the Add-on Provider for Helm (simulated).
 func (m *Mock) Serves(group, kind string) bool {
 	_, err := m.PreferredVersion(group)
-	return err == nil && (group == core.CAPIGroup || group == core.HelmAddonGroup)
+	return err == nil && strings.HasSuffix(group, "cluster.x-k8s.io") // every Cluster API type of the demo providers
 }
 
 func (m *Mock) Logs(_ context.Context, r core.LogRequest) (*core.Logs, error) {
@@ -1165,4 +1178,9 @@ func (m *Mock) EtcdSnapshot(ctx context.Context, ns, name string, w io.Writer) (
 	sum := sha256.Sum256(data)
 	n, err := w.Write(append(data, sum[:]...))
 	return &core.SnapshotInfo{Member: name + "-control-plane", Version: "3.6.4-0", Revision: time.Now().Unix() % 100000, Size: int64(n)}, err
+}
+
+// ControllerArgs: the demo providers run with the defaults of clusterctl (ClusterTopology on).
+func (m *Mock) ControllerArgs(_ context.Context, _, _ string) ([]string, error) {
+	return []string{"--leader-elect", "--feature-gates=MachinePool=true,ClusterTopology=true"}, nil
 }

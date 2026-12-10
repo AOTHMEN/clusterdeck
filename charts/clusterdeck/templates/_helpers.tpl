@@ -30,3 +30,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "clusterdeck.image" -}}
 {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
 {{- end }}
+
+{{/*
+Security context of the pods. On OpenShift the restricted-v2 SCC assigns the UID and GID of the namespace's range:
+a fixed runAsUser / runAsGroup would be refused, so they are left out.
+*/}}
+{{- define "clusterdeck.podSecurityContext" -}}
+{{- $psc := deepCopy .Values.podSecurityContext -}}
+{{- if include "clusterdeck.openshift" . -}}
+{{- $_ := unset $psc "runAsUser" -}}
+{{- $_ := unset $psc "runAsGroup" -}}
+{{- end -}}
+{{- toYaml $psc -}}
+{{- end -}}
+
+{{/*
+OpenShift mode. Read through dig: an upgrade with --reuse-values keeps the values of the previous release, which may
+not have the "openshift" key at all.
+*/}}
+{{- define "clusterdeck.openshift" -}}
+{{- if dig "openshift" "enabled" false (.Values | toYaml | fromYaml) }}true{{ end -}}
+{{- end -}}

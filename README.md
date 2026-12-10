@@ -61,7 +61,7 @@ More: [resource tree](docs/screenshots/cluster-tree.png), [nodes and Node debug]
 | **Metrics** | [CPU, memory and pods](#metrics-and-capacity) of each node and namespace, top pods, live usage chart, saturation warnings. |
 | **Add-ons** | [Helm charts of a catalog](#add-ons) (metrics-server, cert-manager, Traefik, Argo CD…) installed, upgraded and removed per cluster. |
 | **Backups** | [etcd snapshots](#etcd-backups) on demand or on a schedule, to S3 or a volume; download, guided restore. |
-| **Create** | Pick the management cluster, then a form based on one of its **ClusterClasses** (variables included) or free-form YAML, with a server-side dry run. |
+| **Create** | Pick the management cluster, then a form based on one of its **ClusterClasses** (variables included) or free-form YAML, with a server-side dry run. A management cluster without ClusterClass (fresh from `clusterctl init`) gets a [guided first step](#first-clusterclass). |
 
 **Real time:** for each management cluster, the hub keeps a cache fed by *informers* (Kubernetes watches) on every `*.cluster.x-k8s.io` type and notifies the browser through Server-Sent Events on every change. Reads are served from these caches, and connections are made in the background, so an unreachable management cluster never slows down the others.
 
@@ -205,23 +205,39 @@ To update the permissions of an already registered management cluster, apply [`d
 The chart [`charts/clusterdeck`](charts/clusterdeck) is published as an OCI artifact with every release, signed with [cosign](https://github.com/sigstore/cosign) (keyless, GitHub OIDC), like the image:
 
 ```sh
+VERSION=0.1.0-beta.8   # see https://github.com/AOTHMEN/clusterdeck/releases
 helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
-  --version 0.1.0 --namespace capi-dashboard --create-namespace
+  --version $VERSION --namespace capi-dashboard --create-namespace
 helm test clusterdeck -n capi-dashboard
 
 # Optional: verify the signatures
-cosign verify ghcr.io/aothmen/charts/clusterdeck:0.1.0 \
+cosign verify ghcr.io/aothmen/charts/clusterdeck:$VERSION \
   --certificate-identity-regexp '^https://github.com/AOTHMEN/clusterdeck/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Optional: verify the SLSA level 3 provenance of the image (slsa-verifier)
-slsa-verifier verify-image ghcr.io/aothmen/clusterdeck:0.1.0@sha256:<digest> \
-  --source-uri github.com/AOTHMEN/clusterdeck --source-tag v0.1.0
+slsa-verifier verify-image ghcr.io/aothmen/clusterdeck:$VERSION@$(crane digest ghcr.io/aothmen/clusterdeck:$VERSION) \
+  --source-uri github.com/AOTHMEN/clusterdeck --source-tag v$VERSION
 ```
 
-Main values (see [`values.yaml`](charts/clusterdeck/values.yaml)): `auth.mode` (`local` or `proxy`), `sso.*` (client secret from `sso.existingSecret`), `ingress.*`, `manageInCluster.enabled` (manage the CAPI of the hub's own cluster), `readOnly`, `backup.persistence.*`.
+Main values (see [`values.yaml`](charts/clusterdeck/values.yaml)): `auth.mode` (`local` or `proxy`), `sso.*` (client secret from `sso.existingSecret`), `ingress.*`, `manageInCluster.enabled` (manage the CAPI of the hub's own cluster), `readOnly`, `backup.persistence.*`, `openshift.enabled` (OpenShift: UID from the SCC and a Route, see the [chart README](charts/clusterdeck/README.md#openshift)).
 
 **Validation**: every push runs `go test`, `helm lint --strict`, [kubeconform](https://github.com/yannh/kubeconform) on the rendered manifests, then installs the chart in a kind cluster and runs `helm test` and an upgrade. A tag `vX.Y.Z` builds the multi-arch image (SBOM, provenance), scans it with Trivy, signs it, generates its SLSA level 3 provenance, and publishes the chart.
+
+## First ClusterClass
+
+Cluster API creates clusters from a **ClusterClass**, and `clusterctl init` installs none. When a management cluster has no ClusterClass, **Create a cluster** (and the ClusterClasses section of the management cluster page) explains what a ClusterClass is and offers a catalog of ready-to-use ones, matched to the infrastructure providers installed:
+
+| ClusterClass | Infrastructure | For |
+|---|---|---|
+| `quick-start` | Docker (CAPD) | a first try, development and demos: the nodes are containers on the host of the management cluster |
+| `aws-quick-start` | AWS EC2 (CAPA) | real clusters on AWS ([details](#clusters-on-aws-clusterclass-aws-quick-start)); also installs the AWS cloud controller manager (needs `clusterctl init --addon helm`) |
+
+It also lists the **ClusterClasses each installed infrastructure provider publishes with its release** (Azure, vSphere, OpenStack, Google Cloud, AWS EKS…), read from GitHub for the installed version (files `clusterclass-*.yaml` and `cluster-template-*clusterclass*.yaml` of the [clusterctl provider contract](https://cluster-api.sigs.k8s.io/clusterctl/provider-contract)). The console keeps the ClusterClass and the templates it references (not the Cluster of a cluster template, nor its other objects), shows what it creates, and asks for its `${VARIABLES}` like `clusterctl generate` does. These files are maintained by the providers, not tested by ClusterDeck. The other known infrastructures (Azure, Google Cloud, vSphere, OpenStack, Metal3, Nutanix, Proxmox, Hetzner…) are listed with the `clusterctl init` command that installs their provider. Without access to GitHub (air-gapped hub), only the built-in entries are offered; `GITHUB_TOKEN` raises GitHub's limit of 60 requests per hour.
+
+An admin of the environment installs one in a namespace with a click (audited); the creation form then opens with it, and offers **＋ Add a ClusterClass from the catalog** for another infrastructure later. The console never overwrites another ClusterClass: installing in a namespace that holds a ClusterClass (or templates) of the same name for another infrastructure is refused. When a provider is missing, the catalog says so and gives the `clusterctl` commands to run. The console also recommends the Cluster API Add-on Provider for Helm, with which it installs the network plugin of each new cluster. Your own ClusterClasses, applied with `kubectl`, are offered the same way.
+
+**ClusterTopology.** Clusters are created from a ClusterClass only with the feature gate `ClusterTopology` of Cluster API, on by default since v1.15 (before, `CLUSTER_TOPOLOGY=true clusterctl init`). When it is off, the catalog and the creation form say so, with the command to turn it on.
 
 ## Network plugins (CNI)
 

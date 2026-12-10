@@ -46,6 +46,7 @@ var actions = map[string]string{
 	"POST /api/m/{m}/clusters/{ns}/{name}/certificates/renew":         "Renew certificates",
 	"POST /api/m/{m}/clusters/{ns}/{name}/certificates/auto-renew":    "Certificate auto-renewal",
 	"POST /api/m/{m}/apply":                                           "Apply",
+	"POST /api/m/{m}/clusterclass-catalog/{id}/install":               "Install ClusterClass",
 	"POST /api/users":                                                 "Create user",
 	"PATCH /api/users/{u}":                                            "Update user",
 	"POST /api/users/{u}/password":                                    "Reset password",

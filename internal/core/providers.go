@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"sort"
@@ -101,6 +102,7 @@ type Releases struct {
 
 	mu    sync.Mutex
 	cache map[string]cachedReleases
+	files map[string]cachedFile // release assets and downloaded files
 }
 
 type cachedReleases struct {
@@ -268,4 +270,120 @@ func kubeconfigFile(management string) string {
 		management = "management"
 	}
 	return management + ".kubeconfig"
+}
+
+// ReleaseAsset is a file attached to a GitHub release.
+type ReleaseAsset struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+type cachedFile struct {
+	assets []ReleaseAsset
+	body   []byte
+	err    error
+	until  time.Time
+}
+
+// githubGet reads a GitHub URL (API or download), at most max bytes.
+func (r *Releases) githubGet(ctx context.Context, url string, max int64) ([]byte, error) {
+	client := r.Client
+	if client == nil {
+		client = &http.Client{Timeout: 20 * time.Second}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "clusterdeck")
+	if strings.Contains(url, "/repos/") {
+		req.Header.Set("Accept", "application/vnd.github+json")
+		if t := os.Getenv("GITHUB_TOKEN"); t != "" {
+			req.Header.Set("Authorization", "Bearer "+t)
+		}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("GitHub not reachable: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests {
+		return nil, fmt.Errorf("GitHub rate limit reached: retry later, or set GITHUB_TOKEN")
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > max {
+		return nil, fmt.Errorf("file larger than %d bytes", max)
+	}
+	return b, nil
+}
+
+// cachedGet caches what get returns (errors for 5 minutes, the rest for the TTL).
+func (r *Releases) cachedGet(key string, get func() (cachedFile, error)) (cachedFile, error) {
+	r.mu.Lock()
+	if r.files == nil {
+		r.files = map[string]cachedFile{}
+	}
+	if e, ok := r.files[key]; ok && time.Now().Before(e.until) {
+		r.mu.Unlock()
+		return e, e.err
+	}
+	r.mu.Unlock()
+	f, err := get()
+	f.err = err
+	ttl := r.TTL
+	if ttl == 0 {
+		ttl = time.Hour
+	}
+	if err != nil {
+		ttl = 5 * time.Minute
+	}
+	f.until = time.Now().Add(ttl)
+	r.mu.Lock()
+	r.files[key] = f
+	r.mu.Unlock()
+	return f, err
+}
+
+// Assets lists the files attached to the release tag of repo.
+func (r *Releases) Assets(ctx context.Context, repo, tag string) ([]ReleaseAsset, error) {
+	f, err := r.cachedGet("assets "+repo+"@"+tag, func() (cachedFile, error) {
+		base := r.Base
+		if base == "" {
+			base = "https://api.github.com"
+		}
+		b, err := r.githubGet(ctx, base+"/repos/"+repo+"/releases/tags/"+tag, 4<<20)
+		if err != nil {
+			return cachedFile{}, fmt.Errorf("release %s of %s: %w", tag, repo, err)
+		}
+		var rel struct {
+			Assets []struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			} `json:"assets"`
+		}
+		if err := json.Unmarshal(b, &rel); err != nil {
+			return cachedFile{}, err
+		}
+		out := []ReleaseAsset{}
+		for _, a := range rel.Assets {
+			out = append(out, ReleaseAsset{Name: a.Name, URL: a.URL})
+		}
+		return cachedFile{assets: out}, nil
+	})
+	return f.assets, err
+}
+
+// Download reads a release file (at most 2 MiB), cached.
+func (r *Releases) Download(ctx context.Context, url string) ([]byte, error) {
+	f, err := r.cachedGet("file "+url, func() (cachedFile, error) {
+		b, err := r.githubGet(ctx, url, 2<<20)
+		return cachedFile{body: b}, err
+	})
+	return f.body, err
 }

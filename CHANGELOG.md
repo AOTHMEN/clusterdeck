@@ -3,6 +3,20 @@
 All notable changes to ClusterDeck. Versions follow [Semantic Versioning](https://semver.org/);
 each version is a Git tag and a [GitHub release](https://github.com/AOTHMEN/clusterdeck/releases).
 
+## v0.1.0-beta.8 (2026-12-10)
+
+- **First ClusterClass, guided**: a management cluster without ClusterClass gets a catalog of ready-to-use ones
+  (Docker `quick-start`, AWS `aws-quick-start`) matched to its infrastructure providers, installed with one click,
+  with the `clusterctl` commands to run when a provider is missing.
+- The catalog also offers the ClusterClasses each installed provider publishes with its release (Azure, vSphere,
+  OpenStack, GCP, AWS EKS…), with a review of what they create and their variables; another ClusterClass is never
+  overwritten. "Add a ClusterClass" in the creation form, for another infrastructure; the other known infrastructures
+  are listed with the command that installs their provider.
+- The feature gate ClusterTopology (needed for ClusterClasses, on by default since Cluster API v1.15) is checked.
+- Helm chart: `openshift.enabled` (UID from the OpenShift SCC, Route over HTTPS).
+- Image based on distroless Debian 13 (no known vulnerability in the base image).
+- Install commands of the documentation work while only pre-releases exist (`--devel`, explicit versions).
+
 ## v0.1.0-beta.7 (2026-12-10)
 
 - Helm chart README: project badges (CI, OpenSSF Scorecard and Best Practices, coverage, SLSA), shown on Artifact Hub.

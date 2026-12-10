@@ -523,7 +523,37 @@ func New(reg *hub.Registry, h *Hub, static fs.FS, opts Options) *Server {
 		q := r.URL.Query()
 		return sp.Client.Events(r.Context(), q.Get("namespace"), q.Get("kind"), q.Get("name"))
 	}))
-	m.HandleFunc("GET /api/m/{m}/clusterclasses", read(func(sp *hub.Spoke, r *http.Request) (any, error) { return sp.Svc.ClusterClasses() }))
+	m.HandleFunc("GET /api/m/{m}/clusterclasses", read(func(sp *hub.Spoke, r *http.Request) (any, error) {
+		cc, err := sp.Svc.ClusterClasses()
+		if err == nil {
+			t := sp.Svc.Topology(r.Context())
+			cc.Topology = &t
+		}
+		return cc, err
+	}))
+	// Catalog of ready-to-use ClusterClasses (a fresh management cluster has none): what can be installed here, and
+	// the installation itself (admins of the environment, audited).
+	m.HandleFunc("GET /api/m/{m}/clusterclass-catalog", read(func(sp *hub.Spoke, r *http.Request) (any, error) {
+		return sp.Svc.ClassCatalog(r.Context(), s.releases)
+	}))
+	m.HandleFunc("GET /api/m/{m}/clusterclass-catalog/{id}/preview", read(func(sp *hub.Spoke, r *http.Request) (any, error) {
+		return sp.Svc.PreviewClassTemplate(r.Context(), s.releases, r.PathValue("id"), r.URL.Query().Get("namespace"))
+	}))
+	m.HandleFunc("POST /api/m/{m}/clusterclass-catalog/{id}/install", administer(func(sp *hub.Spoke, r *http.Request) (any, error) {
+		var b struct {
+			Namespace string            `json:"namespace"`
+			Variables map[string]string `json:"variables"`
+			DryRun    bool              `json:"dryRun"`
+		}
+		if err := decode(r, &b); err != nil {
+			return nil, err
+		}
+		if b.DryRun {
+			note(r).skip = true
+		}
+		noteAudit(r, "%s in namespace %s", r.PathValue("id"), firstNonEmpty(b.Namespace, "default"))
+		return sp.Svc.InstallClassTemplate(r.Context(), s.releases, r.PathValue("id"), b.Namespace, b.Variables, b.DryRun)
+	}))
 	m.HandleFunc("GET /api/m/{m}/providers", read(func(sp *hub.Spoke, r *http.Request) (any, error) { return sp.Svc.Providers() }))
 	// Provider versions against their GitHub releases, with the clusterctl upgrade command (the console does not
 	// run it: see core.ProviderUpdates).

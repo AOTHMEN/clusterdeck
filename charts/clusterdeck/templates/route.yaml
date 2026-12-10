@@ -1,0 +1,24 @@
+{{- $route := dig "openshift" "route" dict (.Values | toYaml | fromYaml) }}
+{{- if and (include "clusterdeck.openshift" .) (dig "enabled" true $route) }}
+# OpenShift Route: HTTPS terminated by the OpenShift router (edge), HTTP redirected to HTTPS.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ include "clusterdeck.fullname" . }}
+  labels: {{- include "clusterdeck.labels" . | nindent 4 }}
+  {{- with $route.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $route.host }}
+  host: {{ . | quote }}
+  {{- end }}
+  to:
+    kind: Service
+    name: {{ include "clusterdeck.fullname" . }}
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- end }}

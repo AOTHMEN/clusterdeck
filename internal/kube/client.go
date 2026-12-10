@@ -544,3 +544,20 @@ func firstNonEmpty(v ...string) string {
 	}
 	return ""
 }
+
+// ControllerArgs returns the arguments of the first container of a Deployment (e.g. the feature gates of
+// capi-controller-manager). Read with the "get" on deployments the hub already has (management cluster page).
+func (c *Client) ControllerArgs(ctx context.Context, namespace, name string) ([]string, error) {
+	s, err := c.ensure()
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.kube.AppsV1().Deployments(namespace).Get(ctx, name, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+	if len(d.Spec.Template.Spec.Containers) == 0 {
+		return nil, nil
+	}
+	return d.Spec.Template.Spec.Containers[0].Args, nil
+}
