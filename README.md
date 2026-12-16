@@ -4,7 +4,7 @@
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/clusterdeck)](https://artifacthub.io/packages/helm/clusterdeck/clusterdeck)
 [![CI](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml/badge.svg)](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?include_prereleases&sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
+[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AOTHMEN/clusterdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AOTHMEN/clusterdeck)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17930/badge)](https://www.bestpractices.dev/projects/17930)
 [![Coverage](https://codecov.io/gh/AOTHMEN/clusterdeck/graph/badge.svg)](https://codecov.io/gh/AOTHMEN/clusterdeck)
@@ -205,7 +205,7 @@ To update the permissions of an already registered management cluster, apply [`d
 The chart [`charts/clusterdeck`](charts/clusterdeck) is published as an OCI artifact with every release, signed with [cosign](https://github.com/sigstore/cosign) (keyless, GitHub OIDC), like the image:
 
 ```sh
-VERSION=0.1.0-beta.8   # see https://github.com/AOTHMEN/clusterdeck/releases
+VERSION=0.1.0         # see https://github.com/AOTHMEN/clusterdeck/releases
 helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --version $VERSION --namespace capi-dashboard --create-namespace
 helm test clusterdeck -n capi-dashboard

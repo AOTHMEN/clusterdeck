@@ -1,7 +1,7 @@
 # ClusterDeck
 
 [![CI](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml/badge.svg)](https://github.com/AOTHMEN/clusterdeck/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?include_prereleases&sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
+[![Release](https://img.shields.io/github/v/release/AOTHMEN/clusterdeck?sort=semver)](https://github.com/AOTHMEN/clusterdeck/releases)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AOTHMEN/clusterdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AOTHMEN/clusterdeck)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17930/badge)](https://www.bestpractices.dev/projects/17930)
 [![Coverage](https://codecov.io/gh/AOTHMEN/clusterdeck/graph/badge.svg)](https://codecov.io/gh/AOTHMEN/clusterdeck)
@@ -19,9 +19,8 @@ Web console for [Cluster API](https://cluster-api.sigs.k8s.io): every management
 ## Install
 
 ```sh
-# Only pre-releases (0.1.0-beta.N) are published for now: --devel picks the latest one.
-# Pin a version with --version instead (see the releases).
-helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
+# Installs the latest stable version; pin one with --version (see the releases).
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --namespace capi-dashboard --create-namespace
 helm test clusterdeck -n capi-dashboard
 ```
@@ -48,7 +47,7 @@ nodes:
         containerPath: /var/run/docker.sock
 EOF
 CLUSTER_TOPOLOGY=true clusterctl init --infrastructure docker --addon helm --wait-providers
-helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --namespace capi-dashboard --create-namespace --set manageInCluster.enabled=true --wait
 ```
 
@@ -66,7 +65,7 @@ A separate hub keeps working, and alerting, when a management cluster goes down.
 OpenShift can be a Cluster API management cluster like any other, **when Cluster API is installed with `clusterctl init`** (in its own namespaces). Install with `openshift.enabled=true`: the pods get their UID from the `restricted-v2` SCC (no fixed `runAsUser`, refused otherwise) and a Route exposes the console over HTTPS.
 
 ```sh
-helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck --devel \
+helm install clusterdeck oci://ghcr.io/aothmen/charts/clusterdeck \
   --namespace capi-dashboard --create-namespace \
   --set openshift.enabled=true --set manageInCluster.enabled=true
 oc -n capi-dashboard get route clusterdeck -o jsonpath='{.spec.host}'   # then https://<host>

@@ -3,6 +3,10 @@
 All notable changes to ClusterDeck. Versions follow [Semantic Versioning](https://semver.org/);
 each version is a Git tag and a [GitHub release](https://github.com/AOTHMEN/clusterdeck/releases).
 
+## v0.1.0 (2026-12-16)
+
+First stable version: the content of v0.1.0-beta.8. The chart installs without `--devel`.
+
 ## v0.1.0-beta.8 (2026-12-10)
 
 - **First ClusterClass, guided**: a management cluster without ClusterClass gets a catalog of ready-to-use ones
